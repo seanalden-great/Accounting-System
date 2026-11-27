@@ -60,7 +60,7 @@ export default function FinancialReportPage() {
             {isProfitLoss ? <BarChart3 className="text-blue-600" size={28} /> : <Scale className="text-emerald-600" size={28} />}
             {isProfitLoss ? "Laporan Laba Rugi" : "Neraca Keuangan (Balance Sheet)"}
           </h1>
-          <p className="text-slate-500 mt-1">PT Berlianmandiri Perkasa</p>
+          <p className="text-slate-500 mt-1">PT Mekatata Perkasa Makmur</p>
         </div>
       </div>
 

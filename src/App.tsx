@@ -180,7 +180,7 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} /> {/* <--- 2. TAMBAHKAN RUTE INI */}
 
           {/* Rute Terproteksi: Hanya yang punya Token JWT yang bisa masuk */}
-          <Route element={<ProtectedRoute />}>
+          {/* <Route element={<ProtectedRoute />}> */}
             <Route path="/" element={<Layout />}>
               <Route index element={<Dashboard />} />
               <Route path="accounts" element={<Accounts />} />
@@ -202,7 +202,7 @@ export default function App() {
               <Route path="fixed-assets" element={<FixedAssetPage />} />
               <Route path="faq" element={<FAQPage />} />
             </Route>
-          </Route>
+          {/* </Route> */}
         </Routes>
       </AuthProvider>
     </BrowserRouter>

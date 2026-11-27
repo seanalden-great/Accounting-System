@@ -71,8 +71,8 @@ export default function Header() {
       {/* Kanan: Profil & Notifikasi */}
       <div className="flex items-center gap-4">
         {/* Teks Perusahaan diubah ke text-orange-400 */}
-        <span className="text-xs font-bold text-orange-400 hidden md:block">
-          PT BERLIANMANDIRI PERKASA
+        <span className="text-xs font-bold text-red-500 hidden md:block">
+          PT MEKATATA PERKASA MAKMUR
         </span>
         
         <div className="flex items-center gap-3 text-slate-400 border-l border-slate-200 pl-4">

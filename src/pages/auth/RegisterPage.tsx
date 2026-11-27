@@ -23,8 +23,23 @@ export default function RegisterPage() {
     setErrorMsg('');
     setSuccessMsg('');
 
+    // try {
+    //   await axios.post('https://backend-bmp-internal-system.vercel.app/api/auth/register', formData);
+    //   setSuccessMsg('Pendaftaran akun berhasil! Silakan login.');
+      
+    //   // Tunggu 2 detik lalu otomatis redirect ke halaman Login
+    //   setTimeout(() => {
+    //     navigate('/login');
+    //   }, 2000);
+      
+    // } catch (error: any) {
+    //   setErrorMsg(error.response?.data?.error || 'Gagal mendaftarkan akun. Silakan coba lagi.');
+    // } finally {
+    //   setIsLoading(false);
+    // }
+
     try {
-      await axios.post('https://backend-bmp-internal-system.vercel.app/api/auth/register', formData);
+      await axios.post('http://localhost:8080/api/auth/register', formData);
       setSuccessMsg('Pendaftaran akun berhasil! Silakan login.');
       
       // Tunggu 2 detik lalu otomatis redirect ke halaman Login
