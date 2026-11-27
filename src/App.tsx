@@ -125,7 +125,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import Dashboard from "./pages/Dashboard";
-import Accounts from "./pages/Accounts";
+// import Accounts from "./pages/Accounts";
 import Journals from "./pages/Journals";
 import Products from "./pages/Products"; // 1. Impor komponen Products
 import CategoryPage from "./pages/CategoryPage";
@@ -146,6 +146,7 @@ import { AuthProvider } from "../contexts/AuthContext";
 import LoginPage from "./pages/auth/LoginPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RegisterPage from "./pages/auth/RegisterPage";
+import AccountPage from "./pages/AccountPage";
 
 export default function App() {
   return (
@@ -183,7 +184,7 @@ export default function App() {
           {/* <Route element={<ProtectedRoute />}> */}
             <Route path="/" element={<Layout />}>
               <Route index element={<Dashboard />} />
-              <Route path="accounts" element={<Accounts />} />
+              <Route path="accounts" element={<AccountPage />} />
               <Route path="journals" element={<Journals />} />
               <Route path="produk" element={<Products />} />
               <Route path="categories" element={<CategoryPage />} />
