@@ -121,67 +121,157 @@
 
 // export default App
 
+// // src/App.tsx
+// import { BrowserRouter, Routes, Route } from "react-router-dom";
+// import Layout from "./components/Layout";
+// import Dashboard from "./pages/Dashboard";
+// // import Accounts from "./pages/Accounts";
+// import Journals from "./pages/Journals";
+// import Products from "./pages/Products"; // 1. Impor komponen Products
+// import CategoryPage from "./pages/CategoryPage";
+// import ContactPage from "./pages/ContactPage";
+// import PurchaseOrderPage from "./pages/PurchaseOrderPage";
+// import PurchaseDeliveryPage from "./pages/PurchaseDeliveryPage";
+// import PurchaseBillPage from "./pages/PurchaseBillPage";
+// import SalesOrderPage from "./pages/SalesOrderPage";
+// import SalesDeliveryPage from "./pages/SalesDeliveryPage";
+// import SalesBillPage from "./pages/SalesBillPage";
+// import FinancialReportPage from "./pages/FinancialReportPage";
+// import ExpensePage from "./pages/ExpensePage";
+// import InventoryPage from "./pages/InventoryPage";
+// import SettingPage from "./pages/SettingPage";
+// import FixedAssetPage from "./pages/FixedAssetPage";
+// import FAQPage from "./pages/FAQPage";
+// import { AuthProvider } from "../contexts/AuthContext";
+// import LoginPage from "./pages/auth/LoginPage";
+// import ProtectedRoute from "./components/ProtectedRoute";
+// import RegisterPage from "./pages/auth/RegisterPage";
+// import AccountPage from "./pages/AccountPage";
+
+// export default function App() {
+//   return (
+//     <BrowserRouter>
+//       <AuthProvider>
+//         {/* <Routes>
+//           <Route path="/" element={<Layout />}>
+//             <Route index element={<Dashboard />} />
+//             <Route path="accounts" element={<Accounts />} />
+//             <Route path="journals" element={<Journals />} />
+//             <Route path="produk" element={<Products />} />
+//             <Route path="categories" element={<CategoryPage />} />
+//             <Route path="contacts" element={<ContactPage />} />
+//             <Route path="purchase/order" element={<PurchaseOrderPage />} />
+//             <Route path="purchase/delivery" element={<PurchaseDeliveryPage />} />
+//             <Route path="purchase/bill" element={<PurchaseBillPage />} />
+//             <Route path="sales/order" element={<SalesOrderPage />} />
+//             <Route path="sales/delivery" element={<SalesDeliveryPage />} />
+//             <Route path="sales/bill" element={<SalesBillPage />} />
+//             <Route path="/reports/profit-loss" element={<FinancialReportPage />} />
+//             <Route path="/reports/balance-sheet" element={<FinancialReportPage />} />
+//             <Route path="/expenses" element={<ExpensePage />} />
+//             <Route path="/inventory" element={<InventoryPage />} />
+//             <Route path="/settings" element={<SettingPage />} />
+//             <Route path="/fixed-assets" element={<FixedAssetPage />} />
+//             <Route path="/faq" element={<FAQPage />} />
+//           </Route>
+//         </Routes> */}
+//         <Routes>
+//           {/* Rute Publik: Siapapun bisa akses */}
+//           <Route path="/login" element={<LoginPage />} />
+//           <Route path="/register" element={<RegisterPage />} /> {/* <--- 2. TAMBAHKAN RUTE INI */}
+
+//           {/* Rute Terproteksi: Hanya yang punya Token JWT yang bisa masuk */}
+//           {/* <Route element={<ProtectedRoute />}> */}
+//             <Route path="/" element={<Layout />}>
+//               <Route index element={<Dashboard />} />
+//               <Route path="accounts" element={<AccountPage />} />
+//               <Route path="journals" element={<Journals />} />
+//               <Route path="produk" element={<Products />} />
+//               <Route path="categories" element={<CategoryPage />} />
+//               <Route path="contacts" element={<ContactPage />} />
+//               <Route path="purchase/order" element={<PurchaseOrderPage />} />
+//               <Route path="purchase/delivery" element={<PurchaseDeliveryPage />} />
+//               <Route path="purchase/bill" element={<PurchaseBillPage />} />
+//               <Route path="sales/order" element={<SalesOrderPage />} />
+//               <Route path="sales/delivery" element={<SalesDeliveryPage />} />
+//               <Route path="sales/bill" element={<SalesBillPage />} />
+//               <Route path="reports/profit-loss" element={<FinancialReportPage />} />
+//               <Route path="reports/balance-sheet" element={<FinancialReportPage />} />
+//               <Route path="expenses" element={<ExpensePage />} />
+//               <Route path="inventory" element={<InventoryPage />} />
+//               <Route path="settings" element={<SettingPage />} />
+//               <Route path="fixed-assets" element={<FixedAssetPage />} />
+//               <Route path="faq" element={<FAQPage />} />
+//             </Route>
+//           {/* </Route> */}
+//         </Routes>
+//       </AuthProvider>
+//     </BrowserRouter>
+//   );
+// }
+
 // src/App.tsx
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { AuthProvider } from "../contexts/AuthContext";
+
+// Auth
+import LoginPage from "./pages/auth/LoginPage";
+import RegisterPage from "./pages/auth/RegisterPage";
+
+// Master & Core
 import Dashboard from "./pages/Dashboard";
-// import Accounts from "./pages/Accounts";
+import AccountPage from "./pages/AccountPage";
 import Journals from "./pages/Journals";
-import Products from "./pages/Products"; // 1. Impor komponen Products
+import Products from "./pages/Products";
 import CategoryPage from "./pages/CategoryPage";
 import ContactPage from "./pages/ContactPage";
+import ExpensePage from "./pages/ExpensePage";
+import InventoryPage from "./pages/InventoryPage";
+import FixedAssetPage from "./pages/FixedAssetPage";
+import FinancialReportPage from "./pages/FinancialReportPage";
+import SettingPage from "./pages/SettingPage";
+import FAQPage from "./pages/FAQPage";
+
+// Purchase
+import PurchaseOverviewPage from "./pages/PurchaseOverviewPage";
 import PurchaseOrderPage from "./pages/PurchaseOrderPage";
 import PurchaseDeliveryPage from "./pages/PurchaseDeliveryPage";
 import PurchaseBillPage from "./pages/PurchaseBillPage";
+import PurchaseAgingPage from "./pages/PurchaseAgingPage";
+
+// Sales
+import SalesOverviewPage from "./pages/SalesOverviewPage";
 import SalesOrderPage from "./pages/SalesOrderPage";
 import SalesDeliveryPage from "./pages/SalesDeliveryPage";
-import SalesBillPage from "./pages/SalesBillPage";
-import FinancialReportPage from "./pages/FinancialReportPage";
-import ExpensePage from "./pages/ExpensePage";
-import InventoryPage from "./pages/InventoryPage";
-import SettingPage from "./pages/SettingPage";
-import FixedAssetPage from "./pages/FixedAssetPage";
-import FAQPage from "./pages/FAQPage";
-import { AuthProvider } from "../contexts/AuthContext";
-import LoginPage from "./pages/auth/LoginPage";
-import ProtectedRoute from "./components/ProtectedRoute";
-import RegisterPage from "./pages/auth/RegisterPage";
-import AccountPage from "./pages/AccountPage";
+import SalesInvoicePage from "./pages/SalesInvoicePage"; // Ganti ke SalesBillPage jika tetap pakai file lama
+import SalesAgingPage from "./pages/SalesAgingPage";
+
+// Print Pages (Tanpa Layout Sidebar/Header)
+import PrintPurchaseQuotationPage from "./pages/PrintPurchaseQuotationPage";
+import PrintSaleQuotationPage from "./pages/PrintSaleQuotationPage";
+import PrintDeliveryNotePage from "./pages/PrintDeliveryNotePage";
+
+import ApprovalsPage from "./pages/ApprovalsPage";
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        {/* <Routes>
-          <Route path="/" element={<Layout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="accounts" element={<Accounts />} />
-            <Route path="journals" element={<Journals />} />
-            <Route path="produk" element={<Products />} />
-            <Route path="categories" element={<CategoryPage />} />
-            <Route path="contacts" element={<ContactPage />} />
-            <Route path="purchase/order" element={<PurchaseOrderPage />} />
-            <Route path="purchase/delivery" element={<PurchaseDeliveryPage />} />
-            <Route path="purchase/bill" element={<PurchaseBillPage />} />
-            <Route path="sales/order" element={<SalesOrderPage />} />
-            <Route path="sales/delivery" element={<SalesDeliveryPage />} />
-            <Route path="sales/bill" element={<SalesBillPage />} />
-            <Route path="/reports/profit-loss" element={<FinancialReportPage />} />
-            <Route path="/reports/balance-sheet" element={<FinancialReportPage />} />
-            <Route path="/expenses" element={<ExpensePage />} />
-            <Route path="/inventory" element={<InventoryPage />} />
-            <Route path="/settings" element={<SettingPage />} />
-            <Route path="/fixed-assets" element={<FixedAssetPage />} />
-            <Route path="/faq" element={<FAQPage />} />
-          </Route>
-        </Routes> */}
         <Routes>
-          {/* Rute Publik: Siapapun bisa akses */}
+          {/* Rute Publik */}
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} /> {/* <--- 2. TAMBAHKAN RUTE INI */}
+          <Route path="/register" element={<RegisterPage />} />
 
-          {/* Rute Terproteksi: Hanya yang punya Token JWT yang bisa masuk */}
-          {/* <Route element={<ProtectedRoute />}> */}
+          {/* Rute Terproteksi JWT (Uncomment <Route element={<ProtectedRoute />}> jika siap dipakai) */}
+          <Route element={<ProtectedRoute />}>
+            {/* Halaman Cetak (Di luar Layout agar bersih tanpa Sidebar/Header) */}
+            <Route path="/purchase/print-quotation/:id" element={<PrintPurchaseQuotationPage />} />
+            <Route path="/sales/print-quotation/:id" element={<PrintSaleQuotationPage />} />
+            <Route path="/sales/print-delivery-note/:id" element={<PrintDeliveryNotePage />} />
+
+            {/* Halaman Utama dengan Layout */}
             <Route path="/" element={<Layout />}>
               <Route index element={<Dashboard />} />
               <Route path="accounts" element={<AccountPage />} />
@@ -189,21 +279,48 @@ export default function App() {
               <Route path="produk" element={<Products />} />
               <Route path="categories" element={<CategoryPage />} />
               <Route path="contacts" element={<ContactPage />} />
+
+              {/* Pembelian */}
+              <Route path="purchase/overview" element={<PurchaseOverviewPage />} />
               <Route path="purchase/order" element={<PurchaseOrderPage />} />
               <Route path="purchase/delivery" element={<PurchaseDeliveryPage />} />
               <Route path="purchase/bill" element={<PurchaseBillPage />} />
+              <Route path="purchase/aging" element={<PurchaseAgingPage />} />
+
+              {/* Penjualan */}
+              <Route path="sales/overview" element={<SalesOverviewPage />} />
               <Route path="sales/order" element={<SalesOrderPage />} />
               <Route path="sales/delivery" element={<SalesDeliveryPage />} />
-              <Route path="sales/bill" element={<SalesBillPage />} />
+              <Route path="sales/bill" element={<SalesInvoicePage />} />
+              <Route path="sales/aging" element={<SalesAgingPage />} />
+
+              {/* Laporan Keuangan */}
               <Route path="reports/profit-loss" element={<FinancialReportPage />} />
               <Route path="reports/balance-sheet" element={<FinancialReportPage />} />
+              <Route path="reports/cash-flow" element={<FinancialReportPage />} />
+
+              {/* Operasional & Pengaturan */}
               <Route path="expenses" element={<ExpensePage />} />
               <Route path="inventory" element={<InventoryPage />} />
-              <Route path="settings" element={<SettingPage />} />
               <Route path="fixed-assets" element={<FixedAssetPage />} />
+              <Route path="settings" element={<SettingPage />} />
               <Route path="faq" element={<FAQPage />} />
+
+              <Route path="approvals" element={<ApprovalsPage />} />
+
+              {/* TODO: Aktifkan setelah halaman-halaman berikut dibuat:
+              <Route path="approvals" element={<ApprovalsPage />} />
+              <Route path="warehouses" element={<WarehousePage />} />
+              <Route path="journals/ledger" element={<LedgerPage />} />
+              <Route path="journals/reconciliation" element={<ReconciliationPage />} />
+              <Route path="payroll" element={<PayrollPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+              */}
             </Route>
-          {/* </Route> */}
+          </Route>
+
+          {/* Fallback jika URL tidak ditemukan */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

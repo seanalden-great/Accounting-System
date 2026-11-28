@@ -1,310 +1,915 @@
-// src/pages/PurchaseOrder.tsx
-import { useState, useEffect, useCallback } from "react";
-import api from "../lib/axios";
-import { formatRupiah } from "../lib/utils";
-import { 
-  Plus, Search, Trash2, ShoppingCart, X, Loader2, Save 
+// // src/pages/PurchaseOrder.tsx
+// import { useState, useEffect, useCallback } from "react";
+// import api from "../lib/axios";
+// import { formatRupiah } from "../lib/utils";
+// import { 
+//   Plus, Search, Trash2, ShoppingCart, X, Loader2, Save 
+// } from "lucide-react";
+
+// // Tipe Data
+// type Supplier = { id: number; name: string; };
+// type Product = { sku: string; name: string; unit: string; buyPrice: number; };
+// type PurchaseItem = { product_sku: string; quantity: number; price: number; sub_total: number; product?: Product };
+// type Purchase = { id: number; date: string; reference_no: string; contact: Supplier; total: number; status: string; items: PurchaseItem[] };
+
+// export default function PurchaseOrderPage() {
+//   const [purchases, setPurchases] = useState<Purchase[]>([]);
+//   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+//   const [products, setProducts] = useState<Product[]>([]);
+//   const [isLoading, setIsLoading] = useState(true);
+//   const [searchTerm, setSearchTerm] = useState("");
+
+//   // Modal State
+//   const [isModalOpen, setIsModalOpen] = useState(false);
+//   const [isSaving, setIsSaving] = useState(false);
+  
+//   // Form State
+//   const [formData, setFormData] = useState({
+//     date: new Date().toISOString().split('T')[0],
+//     due_date: "",
+//     reference_no: "",
+//     contact_id: "",
+//     notes: ""
+//   });
+  
+//   // State khusus untuk tabel keranjang barang
+//   const [formItems, setFormItems] = useState<PurchaseItem[]>([]);
+
+//   const fetchData = useCallback(async () => {
+//     setIsLoading(true);
+//     try {
+//       const [purRes, supRes, prodRes] = await Promise.all([
+//         api.get('/purchases?status=Pesanan'), // Hanya ambil yang statusnya Pesanan
+//         api.get('/contacts?type=Supplier'),   // Hanya ambil Pemasok
+//         api.get('/products')                  // Ambil semua produk
+//       ]);
+//       setPurchases(purRes.data.data || []);
+//       setSuppliers(supRes.data.data || []);
+//       setProducts(prodRes.data.data || []);
+//     } catch (error) {
+//       console.error("Gagal mengambil data:", error);
+//     } finally {
+//       setIsLoading(false);
+//     }
+//   }, []);
+
+//   useEffect(() => {
+//     fetchData();
+//   }, [fetchData]);
+
+//   // Fungsi untuk menambah baris kosong di tabel keranjang
+//   const handleAddItem = () => {
+//     setFormItems([...formItems, { product_sku: "", quantity: 1, price: 0, sub_total: 0 }]);
+//   };
+
+//   // Fungsi untuk menghapus baris di keranjang
+//   const handleRemoveItem = (index: number) => {
+//     const newItems = [...formItems];
+//     newItems.splice(index, 1);
+//     setFormItems(newItems);
+//   };
+
+//   // Fungsi dinamis saat input di tabel keranjang berubah
+//   const handleItemChange = (index: number, field: keyof PurchaseItem, value: any) => {
+//     const newItems = [...formItems];
+//     const item = newItems[index];
+
+//     if (field === "product_sku") {
+//       item.product_sku = value;
+//       // Otomatis isi harga beli dari master produk
+//       const selectedProduct = products.find(p => p.sku === value);
+//       if (selectedProduct) {
+//         item.price = selectedProduct.buyPrice;
+//       }
+//     } else if (field === "quantity" || field === "price") {
+//       item[field] = Number(value);
+//     }
+
+//     // Kalkulasi subtotal per baris
+//     item.sub_total = item.quantity * item.price;
+//     setFormItems(newItems);
+//   };
+
+//   const grandTotal = formItems.reduce((sum, item) => sum + item.sub_total, 0);
+
+//   const handleSubmit = async (e: React.FormEvent) => {
+//     e.preventDefault();
+//     if (!formData.contact_id) return alert("Pilih Supplier terlebih dahulu!");
+//     if (formItems.length === 0) return alert("Keranjang pesanan masih kosong!");
+//     if (formItems.some(item => !item.product_sku || item.quantity < 1)) return alert("Pastikan semua baris barang telah terisi dengan benar!");
+
+//     setIsSaving(true);
+//     try {
+//       const payload = {
+//         ...formData,
+//         contact_id: Number(formData.contact_id),
+//         items: formItems.map(item => ({
+//           product_sku: item.product_sku,
+//           quantity: item.quantity,
+//           price: item.price
+//         }))
+//       };
+
+//       await api.post('/purchases', payload);
+//       setIsModalOpen(false);
+      
+//       // Reset Form
+//       setFormData({ date: new Date().toISOString().split('T')[0], due_date: "", reference_no: "", contact_id: "", notes: "" });
+//       setFormItems([]);
+//       fetchData();
+//     } catch (error: any) {
+//       alert(error.response?.data?.error || "Gagal menyimpan Pesanan Pembelian");
+//     } finally {
+//       setIsSaving(false);
+//     }
+//   };
+
+//   const filteredPurchases = purchases.filter(p => 
+//     p.reference_no.toLowerCase().includes(searchTerm.toLowerCase()) || 
+//     p.contact.name.toLowerCase().includes(searchTerm.toLowerCase())
+//   );
+
+//   return (
+//     <div className="space-y-6 pb-10 relative">
+//       {/* HEADER */}
+//       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+//         <div>
+//           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
+//             <ShoppingCart className="text-orange-500" size={28} /> Pesanan Pembelian (PO)
+//           </h1>
+//           <p className="text-slate-500 mt-1">Buat dokumen pemesanan barang ke Pemasok/Supplier</p>
+//         </div>
+//         <button 
+//           onClick={() => { setFormItems([]); setIsModalOpen(true); }}
+//           className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm flex items-center gap-2"
+//         >
+//           <Plus size={18} /> Buat PO Baru
+//         </button>
+//       </div>
+
+//       {/* TABEL LIST PO */}
+//       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+//         <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row justify-between gap-4">
+//           <div className="relative w-full sm:w-80">
+//             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+//             <input 
+//               type="text" placeholder="Cari No. Referensi atau Supplier..." 
+//               className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
+//               value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+//             />
+//           </div>
+//         </div>
+
+//         <div className="overflow-x-auto">
+//           <table className="w-full text-left border-collapse min-w-[900px]">
+//             <thead className="bg-white border-b border-slate-200">
+//               <tr>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Tanggal</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">No. Referensi</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Supplier</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-right">Total Transaksi</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-center">Status</th>
+//               </tr>
+//             </thead>
+//             <tbody>
+//               {isLoading ? (
+//                 <tr><td colSpan={5} className="p-8 text-center text-slate-500">Memuat data...</td></tr>
+//               ) : filteredPurchases.length === 0 ? (
+//                 <tr><td colSpan={5} className="p-8 text-center text-slate-500">Belum ada pesanan pembelian.</td></tr>
+//               ) : (
+//                 filteredPurchases.map((po) => (
+//                   <tr key={po.id} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+//                     <td className="p-4 text-sm text-slate-700">{new Date(po.date).toLocaleDateString('id-ID')}</td>
+//                     <td className="p-4 text-sm font-bold text-slate-800">{po.reference_no || '-'}</td>
+//                     <td className="p-4 text-sm font-medium text-blue-700">{po.contact.name}</td>
+//                     <td className="p-4 text-sm font-bold text-slate-800 text-right">{formatRupiah(po.total)}</td>
+//                     <td className="p-4 text-center">
+//                       <span className="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-bold">
+//                         {po.status}
+//                       </span>
+//                     </td>
+//                   </tr>
+//                 ))
+//               )}
+//             </tbody>
+//           </table>
+//         </div>
+//       </div>
+
+//       {/* MODAL BUAT PO BARU */}
+//       {isModalOpen && (
+//         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+//           <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[95vh]">
+//             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
+//               <h3 className="text-xl font-bold text-slate-800">Buat Pesanan Pembelian Baru</h3>
+//               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700"><X size={24} /></button>
+//             </div>
+            
+//             <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
+//               <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-6">
+                
+//                 {/* Bagian Header Form */}
+//                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+//                   <div className="lg:col-span-2">
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">Pilih Supplier</label>
+//                     <select required className="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+//                       value={formData.contact_id} onChange={(e) => setFormData({...formData, contact_id: e.target.value})}>
+//                       <option value="" disabled>-- Pilih Pemasok --</option>
+//                       {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+//                     </select>
+//                   </div>
+//                   <div>
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">Tanggal Pesanan</label>
+//                     <input type="date" required className="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+//                       value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} />
+//                   </div>
+//                   <div>
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">No. Referensi (Opsional)</label>
+//                     <input type="text" placeholder="PO-2026-001" className="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+//                       value={formData.reference_no} onChange={(e) => setFormData({...formData, reference_no: e.target.value})} />
+//                   </div>
+//                 </div>
+
+//                 {/* Tabel Keranjang Barang */}
+//                 <div>
+//                   <div className="flex justify-between items-center mb-3">
+//                     <h4 className="font-bold text-slate-800">Detail Pesanan Barang</h4>
+//                     <button type="button" onClick={handleAddItem} className="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1 transition-colors">
+//                       <Plus size={16} /> Tambah Baris
+//                     </button>
+//                   </div>
+                  
+//                   <table className="w-full text-left border-collapse border border-slate-300">
+//                     <thead className="bg-slate-100">
+//                       <tr>
+//                         <th className="p-2 border border-slate-300 text-sm font-semibold w-12 text-center">No</th>
+//                         <th className="p-2 border border-slate-300 text-sm font-semibold">Pilih Produk</th>
+//                         <th className="p-2 border border-slate-300 text-sm font-semibold w-24 text-center">Kuantitas</th>
+//                         <th className="p-2 border border-slate-300 text-sm font-semibold w-40 text-right">Harga Satuan</th>
+//                         <th className="p-2 border border-slate-300 text-sm font-semibold w-48 text-right">Subtotal</th>
+//                         <th className="p-2 border border-slate-300 text-sm font-semibold w-12 text-center"></th>
+//                       </tr>
+//                     </thead>
+//                     <tbody>
+//                       {formItems.length === 0 ? (
+//                         <tr><td colSpan={6} className="p-6 text-center text-slate-400 text-sm italic border border-slate-300">Belum ada barang yang ditambahkan. Klik tombol "Tambah Baris".</td></tr>
+//                       ) : (
+//                         formItems.map((item, idx) => (
+//                           <tr key={idx}>
+//                             <td className="p-2 border border-slate-300 text-center text-sm">{idx + 1}</td>
+//                             <td className="p-1 border border-slate-300">
+//                               <select required className="w-full p-1.5 text-sm outline-none bg-transparent"
+//                                 value={item.product_sku} onChange={(e) => handleItemChange(idx, "product_sku", e.target.value)}>
+//                                 <option value="" disabled>Pilih Produk...</option>
+//                                 {products.map(p => <option key={p.sku} value={p.sku}>[{p.sku}] {p.name}</option>)}
+//                               </select>
+//                             </td>
+//                             <td className="p-1 border border-slate-300">
+//                               <input type="number" min="1" required className="w-full p-1.5 text-sm text-center outline-none bg-transparent"
+//                                 value={item.quantity || ''} onChange={(e) => handleItemChange(idx, "quantity", e.target.value)} />
+//                             </td>
+//                             <td className="p-1 border border-slate-300">
+//                               <input type="number" min="0" required className="w-full p-1.5 text-sm text-right outline-none bg-transparent"
+//                                 value={item.price || ''} onChange={(e) => handleItemChange(idx, "price", e.target.value)} />
+//                             </td>
+//                             <td className="p-2 border border-slate-300 text-right text-sm font-semibold bg-slate-50">
+//                               {formatRupiah(item.sub_total)}
+//                             </td>
+//                             <td className="p-1 border border-slate-300 text-center">
+//                               <button type="button" onClick={() => handleRemoveItem(idx)} className="text-red-500 hover:text-red-700 p-1 rounded"><Trash2 size={16} /></button>
+//                             </td>
+//                           </tr>
+//                         ))
+//                       )}
+//                     </tbody>
+//                     <tfoot className="bg-slate-50 font-bold">
+//                       <tr>
+//                         <td colSpan={4} className="p-3 border border-slate-300 text-right text-slate-700">GRAND TOTAL</td>
+//                         <td className="p-3 border border-slate-300 text-right text-blue-700 text-lg">{formatRupiah(grandTotal)}</td>
+//                         <td className="border border-slate-300"></td>
+//                       </tr>
+//                     </tfoot>
+//                   </table>
+//                 </div>
+
+//                 {/* Catatan Tambahan */}
+//                 <div>
+//                   <label className="block text-sm font-semibold text-slate-700 mb-1">Catatan Pesanan</label>
+//                   <textarea rows={2} className="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+//                     value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} placeholder="Instruksi khusus untuk pemasok..." />
+//                 </div>
+//               </div>
+
+//               {/* FOOTER ACTION */}
+//               <div className="p-5 border-t border-slate-200 bg-slate-50 flex justify-end gap-3 shrink-0">
+//                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 text-slate-600 hover:bg-slate-200 rounded-lg text-sm font-bold transition-colors">Batal</button>
+//                 <button type="submit" disabled={isSaving} className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white px-6 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 transition-colors">
+//                   {isSaving ? <Loader2 size={18} className="animate-spin" /> : <><Save size={18} /> Simpan Pesanan (PO)</>}
+//                 </button>
+//               </div>
+//             </form>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// }
+
+// src/pages/PurchaseOrderPage.tsx
+import { useEffect, useState, useCallback, type FormEvent } from "react";
+import {
+  ShoppingCart,
+  Plus,
+  Eye,
+  CheckCircle,
+  XCircle,
+  ArrowRightCircle,
+  Trash2,
+  X,
+  Check,
+  Clock,
+  FileText,
+  CornerUpRight,
 } from "lucide-react";
 
-// Tipe Data
-type Supplier = { id: number; name: string; };
-type Product = { sku: string; name: string; unit: string; buyPrice: number; };
-type PurchaseItem = { product_sku: string; quantity: number; price: number; sub_total: number; product?: Product };
-type Purchase = { id: number; date: string; reference_no: string; contact: Supplier; total: number; status: string; items: PurchaseItem[] };
+type Contact = { id: number; name: string; type?: string };
+type Product = { sku: string; name: string; buy_price: number; stock: number };
+type PurchaseItem = {
+  id: number;
+  product_sku: string;
+  quantity: number;
+  price: number;
+  tax_rate: number;
+  sub_total: number;
+  product?: Product;
+};
+type Purchase = {
+  id: number;
+  date: string;
+  due_date: string;
+  reference_no: string;
+  status: string;
+  total: number;
+  total_tax: number;
+  notes: string;
+  contact?: Contact;
+  items?: PurchaseItem[];
+};
+type RowForm = {
+  product_sku: string;
+  quantity: number;
+  price: number;
+  tax_rate: number;
+};
+
+const API_BASE = import.meta.env.VITE_API_URL || "/api";
+const formatRp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
+const formatDate = (s: string) => {
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString("id-ID");
+};
 
 export default function PurchaseOrderPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [nextDocNumber, setNextDocNumber] = useState("");
+  const [suppliers, setSuppliers] = useState<Contact[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  
-  // Form State
-  const [formData, setFormData] = useState({
-    date: new Date().toISOString().split('T')[0],
-    due_date: "",
-    reference_no: "",
-    contact_id: "",
-    notes: ""
-  });
-  
-  // State khusus untuk tabel keranjang barang
-  const [formItems, setFormItems] = useState<PurchaseItem[]>([]);
+  const [detailPo, setDetailPo] = useState<Purchase | null>(null);
+  const [showPoModal, setShowPoModal] = useState(false);
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
+  const today = new Date().toISOString().split("T")[0];
+  const [contactId, setContactId] = useState("");
+  const [date, setDate] = useState(today);
+  const [dueDate, setDueDate] = useState(today);
+  const [rows, setRows] = useState<RowForm[]>([
+    { product_sku: "", quantity: 1, price: 0, tax_rate: 12 },
+  ]);
+  const [submitting, setSubmitting] = useState(false);
+
+  const authHeaders = (): HeadersInit => {
+    const token = localStorage.getItem("token");
+    return {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  };
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
     try {
-      const [purRes, supRes, prodRes] = await Promise.all([
-        api.get('/purchases?status=Pesanan'), // Hanya ambil yang statusnya Pesanan
-        api.get('/contacts?type=Supplier'),   // Hanya ambil Pemasok
-        api.get('/products')                  // Ambil semua produk
+      const [pRes, cRes, prodRes] = await Promise.all([
+        fetch(`${API_BASE}/purchases`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/contacts`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/products`, { headers: authHeaders() }),
       ]);
-      setPurchases(purRes.data.data || []);
-      setSuppliers(supRes.data.data || []);
-      setProducts(prodRes.data.data || []);
-    } catch (error) {
-      console.error("Gagal mengambil data:", error);
+      const pJson = await pRes.json();
+      const cJson = await cRes.json();
+      const prodJson = await prodRes.json();
+
+      setPurchases(pJson.data || []);
+      setNextDocNumber(pJson.nextDocNumber || "");
+      const allContacts: Contact[] = cJson.data || [];
+      setSuppliers(allContacts.filter((c) => !c.type || c.type === "Supplier"));
+      setProducts(prodJson.data || []);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    fetchAll();
+  }, [fetchAll]);
 
-  // Fungsi untuk menambah baris kosong di tabel keranjang
-  const handleAddItem = () => {
-    setFormItems([...formItems, { product_sku: "", quantity: 1, price: 0, sub_total: 0 }]);
+  const updateRow = (idx: number, patch: Partial<RowForm>) => {
+    setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
   };
 
-  // Fungsi untuk menghapus baris di keranjang
-  const handleRemoveItem = (index: number) => {
-    const newItems = [...formItems];
-    newItems.splice(index, 1);
-    setFormItems(newItems);
+  const calcRowSub = (r: RowForm) => {
+    const dpp = r.quantity * r.price;
+    return dpp + dpp * (r.tax_rate / 100);
   };
 
-  // Fungsi dinamis saat input di tabel keranjang berubah
-  const handleItemChange = (index: number, field: keyof PurchaseItem, value: any) => {
-    const newItems = [...formItems];
-    const item = newItems[index];
+  const grandTotal = rows.reduce((sum, r) => sum + calcRowSub(r), 0);
 
-    if (field === "product_sku") {
-      item.product_sku = value;
-      // Otomatis isi harga beli dari master produk
-      const selectedProduct = products.find(p => p.sku === value);
-      if (selectedProduct) {
-        item.price = selectedProduct.buyPrice;
-      }
-    } else if (field === "quantity" || field === "price") {
-      item[field] = Number(value);
-    }
-
-    // Kalkulasi subtotal per baris
-    item.sub_total = item.quantity * item.price;
-    setFormItems(newItems);
-  };
-
-  const grandTotal = formItems.reduce((sum, item) => sum + item.sub_total, 0);
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSavePurchase = async (e: FormEvent, action: "po" | "quotation") => {
     e.preventDefault();
-    if (!formData.contact_id) return alert("Pilih Supplier terlebih dahulu!");
-    if (formItems.length === 0) return alert("Keranjang pesanan masih kosong!");
-    if (formItems.some(item => !item.product_sku || item.quantity < 1)) return alert("Pastikan semua baris barang telah terisi dengan benar!");
+    if (!contactId || rows.some((r) => !r.product_sku)) {
+      alert("Lengkapi supplier dan produk terlebih dahulu.");
+      return;
+    }
 
-    setIsSaving(true);
+    setSubmitting(true);
     try {
-      const payload = {
-        ...formData,
-        contact_id: Number(formData.contact_id),
-        items: formItems.map(item => ({
-          product_sku: item.product_sku,
-          quantity: item.quantity,
-          price: item.price
-        }))
-      };
-
-      await api.post('/purchases', payload);
-      setIsModalOpen(false);
-      
-      // Reset Form
-      setFormData({ date: new Date().toISOString().split('T')[0], due_date: "", reference_no: "", contact_id: "", notes: "" });
-      setFormItems([]);
-      fetchData();
-    } catch (error: any) {
-      alert(error.response?.data?.error || "Gagal menyimpan Pesanan Pembelian");
+      const res = await fetch(`${API_BASE}/purchases`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          date,
+          due_date: dueDate,
+          contact_id: Number(contactId),
+          action,
+          items: rows,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Gagal menyimpan PO");
+      alert(json.message);
+      setShowPoModal(false);
+      setContactId("");
+      setRows([{ product_sku: "", quantity: 1, price: 0, tax_rate: 12 }]);
+      await fetchAll();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Terjadi kesalahan");
     } finally {
-      setIsSaving(false);
+      setSubmitting(false);
     }
   };
 
-  const filteredPurchases = purchases.filter(p => 
-    p.reference_no.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    p.contact.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleAction = async (
+    id: number,
+    endpoint: "convert" | "approve" | "reject",
+    confirmMsg: string
+  ) => {
+    if (!window.confirm(confirmMsg)) return;
+    const res = await fetch(`${API_BASE}/purchases/${id}/${endpoint}`, {
+      method: "POST",
+      headers: authHeaders(),
+    });
+    const json = await res.json();
+    if (!res.ok) return alert(json.error || "Gagal memproses aksi");
+    alert(json.message);
+    await fetchAll();
+  };
 
   return (
-    <div className="space-y-6 pb-10 relative">
-      {/* HEADER */}
+    <div className="space-y-6 pb-10 text-slate-800">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
-            <ShoppingCart className="text-orange-500" size={28} /> Pesanan Pembelian (PO)
+            <ShoppingCart className="text-orange-500 w-7 h-7" /> Pesanan Pembelian (PO)
           </h1>
-          <p className="text-slate-500 mt-1">Buat dokumen pemesanan barang ke Pemasok/Supplier</p>
+          <p className="text-slate-500 mt-1">
+            Buat dokumen pemesanan barang ke Pemasok/Supplier
+          </p>
         </div>
-        <button 
-          onClick={() => { setFormItems([]); setIsModalOpen(true); }}
-          className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm flex items-center gap-2"
+
+        <button
+          type="button"
+          onClick={() => setShowPoModal(true)}
+          className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-lg font-bold text-sm shadow-sm transition-colors flex items-center justify-center gap-2"
         >
-          <Plus size={18} /> Buat PO Baru
+          <Plus className="w-4 h-4" /> Buat PO Baru
         </button>
       </div>
 
-      {/* TABEL LIST PO */}
+      {/* TABEL PO */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row justify-between gap-4">
-          <div className="relative w-full sm:w-80">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input 
-              type="text" placeholder="Cari No. Referensi atau Supplier..." 
-              className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
-              value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-        </div>
-
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[900px]">
-            <thead className="bg-white border-b border-slate-200">
+            <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 <th className="p-4 text-sm font-semibold text-slate-600">Tanggal</th>
                 <th className="p-4 text-sm font-semibold text-slate-600">No. Referensi</th>
                 <th className="p-4 text-sm font-semibold text-slate-600">Supplier</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">Jatuh Tempo</th>
                 <th className="p-4 text-sm font-semibold text-slate-600 text-right">Total Transaksi</th>
                 <th className="p-4 text-sm font-semibold text-slate-600 text-center">Status</th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr><td colSpan={5} className="p-8 text-center text-slate-500">Memuat data...</td></tr>
-              ) : filteredPurchases.length === 0 ? (
-                <tr><td colSpan={5} className="p-8 text-center text-slate-500">Belum ada pesanan pembelian.</td></tr>
-              ) : (
-                filteredPurchases.map((po) => (
-                  <tr key={po.id} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                    <td className="p-4 text-sm text-slate-700">{new Date(po.date).toLocaleDateString('id-ID')}</td>
-                    <td className="p-4 text-sm font-bold text-slate-800">{po.reference_no || '-'}</td>
-                    <td className="p-4 text-sm font-medium text-blue-700">{po.contact.name}</td>
-                    <td className="p-4 text-sm font-bold text-slate-800 text-right">{formatRupiah(po.total)}</td>
-                    <td className="p-4 text-center">
-                      <span className="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-bold">
-                        {po.status}
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="p-10 text-center text-slate-500 animate-pulse">
+                    Memuat data pesanan pembelian...
+                  </td>
+                </tr>
+              ) : purchases.length > 0 ? (
+                purchases.map((po) => (
+                  <tr key={po.id} className="border-b border-slate-100 hover:bg-slate-50">
+                    <td className="p-4 text-sm text-slate-700">{formatDate(po.date)}</td>
+                    <td className="p-4 text-sm font-bold text-slate-800">{po.reference_no || "-"}</td>
+                    <td className="p-4 text-sm font-medium text-blue-700">{po.contact?.name || "-"}</td>
+                    <td className="p-4 text-sm">
+                      <span className="px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium border border-slate-200">
+                        {po.due_date ? formatDate(po.due_date) : "-"}
                       </span>
+                    </td>
+                    <td className="p-4 text-sm font-bold text-slate-800 text-right">
+                      {formatRp(po.total)}
+                    </td>
+                    <td className="p-4 text-center">
+                      {po.status === "Penawaran" ? (
+                        <span className="px-3 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-xs font-bold inline-flex items-center gap-1">
+                          <FileText className="w-3 h-3" /> Draf RFQ
+                        </span>
+                      ) : po.status === "Menunggu Persetujuan" ? (
+                        <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" /> Menunggu
+                        </span>
+                      ) : po.status === "Pesanan" ? (
+                        <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
+                          <Check className="w-3 h-3" /> Disetujui
+                        </span>
+                      ) : po.status === "Ditolak" ? (
+                        <span className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold line-through">
+                          Ditolak
+                        </span>
+                      ) : po.status === "Diretur" ? (
+                        <span className="px-3 py-1 bg-rose-100 text-rose-800 rounded-full text-xs font-bold inline-flex items-center gap-1">
+                          <CornerUpRight className="w-3 h-3" /> Diretur
+                        </span>
+                      ) : (
+                        <span className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
+                          {po.status}
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-4 text-center">
+                      <div className="flex justify-center items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDetailPo(po)}
+                          title="Lihat Detail Barang"
+                          className="text-blue-600 hover:bg-blue-50 p-2 rounded-lg"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+
+                        {po.status === "Penawaran" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleAction(
+                                po.id,
+                                "convert",
+                                "Konversi draf RFQ ini menjadi Pesanan Pembelian (PO) resmi?"
+                              )
+                            }
+                            title="Konversi ke PO"
+                            className="text-orange-600 hover:bg-orange-50 p-2 rounded-lg"
+                          >
+                            <ArrowRightCircle className="w-4 h-4" />
+                          </button>
+                        )}
+
+                        {po.status === "Menunggu Persetujuan" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAction(po.id, "approve", "Setujui Pesanan Pembelian (PO) ini?")
+                              }
+                              title="Setujui PO"
+                              className="text-emerald-600 hover:bg-emerald-50 p-2 rounded-lg"
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAction(po.id, "reject", "Tolak Pesanan Pembelian (PO) ini?")
+                              }
+                              title="Tolak PO"
+                              className="text-red-500 hover:bg-red-50 p-2 rounded-lg"
+                            >
+                              <XCircle className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
+              ) : (
+                <tr>
+                  <td colSpan={7} className="p-10 text-center text-slate-500">
+                    Belum ada pesanan pembelian.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
       </div>
 
+      {/* MODAL DETAIL */}
+      {detailPo && (
+        <div
+          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+          onClick={() => setDetailPo(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh] border-t-4 border-orange-500"
+          >
+            <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
+              <h3 className="text-xl font-bold text-slate-800">
+                Rincian Dokumen: {detailPo.reference_no || `#${detailPo.id}`}
+              </h3>
+              <button type="button" onClick={() => setDetailPo(null)} className="text-slate-400 hover:text-red-500">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto">
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div>
+                  <p className="text-xs text-slate-500 font-semibold mb-1">Supplier / Pemasok</p>
+                  <p className="font-bold text-slate-800 text-lg">{detailPo.contact?.name || "-"}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-slate-500 font-semibold mb-1">Tanggal Terbit</p>
+                  <p className="font-bold text-slate-800 text-lg">{formatDate(detailPo.date)}</p>
+                </div>
+              </div>
+              <div className="overflow-x-auto border border-slate-300 rounded-lg">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-slate-100 text-slate-700">
+                    <tr>
+                      <th className="p-3 border-b text-sm font-semibold">Produk</th>
+                      <th className="p-3 border-b text-sm font-semibold text-center">Qty</th>
+                      <th className="p-3 border-b text-sm font-semibold text-right">Harga Beli</th>
+                      <th className="p-3 border-b text-sm font-semibold text-right">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(detailPo.items || []).map((item) => (
+                      <tr key={item.id} className="border-b border-slate-100">
+                        <td className="p-3 text-sm font-medium text-slate-800">
+                          {item.product?.name || item.product_sku}
+                        </td>
+                        <td className="p-3 text-sm text-center font-bold text-slate-700">
+                          {item.quantity.toLocaleString("id-ID")}
+                        </td>
+                        <td className="p-3 text-sm text-right text-slate-600">{formatRp(item.price)}</td>
+                        <td className="p-3 text-sm text-right font-bold text-slate-800">
+                          {formatRp(item.sub_total)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-slate-50">
+                      <th colSpan={3} className="p-3 text-right font-bold text-slate-600 uppercase">
+                        Grand Total Keseluruhan
+                      </th>
+                      <th className="p-3 text-right font-black text-blue-700 text-lg">
+                        {formatRp(detailPo.total)}
+                      </th>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MODAL BUAT PO BARU */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[95vh]">
+      {showPoModal && (
+        <div
+          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+          onClick={() => setShowPoModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[95vh] border-t-4 border-orange-500"
+          >
             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
               <h3 className="text-xl font-bold text-slate-800">Buat Pesanan Pembelian Baru</h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700"><X size={24} /></button>
+              <button type="button" onClick={() => setShowPoModal(false)} className="text-slate-400 hover:text-red-500">
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            
-            <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-              <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-6">
-                
-                {/* Bagian Header Form */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+
+            <form className="flex flex-col flex-1 overflow-hidden">
+              <div className="p-6 overflow-y-auto flex-1 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
                   <div className="lg:col-span-2">
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Pilih Supplier</label>
-                    <select required className="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                      value={formData.contact_id} onChange={(e) => setFormData({...formData, contact_id: e.target.value})}>
-                      <option value="" disabled>-- Pilih Pemasok --</option>
-                      {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                      Pilih Supplier
+                    </label>
+                    <select
+                      required
+                      value={contactId}
+                      onChange={(e) => setContactId(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
+                    >
+                      <option value="">-- Pilih Pemasok --</option>
+                      {suppliers.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Tanggal Pesanan</label>
-                    <input type="date" required className="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                      value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} />
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">Tanggal</label>
+                    <input
+                      type="date"
+                      required
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
+                    />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">No. Referensi (Opsional)</label>
-                    <input type="text" placeholder="PO-2026-001" className="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                      value={formData.reference_no} onChange={(e) => setFormData({...formData, reference_no: e.target.value})} />
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">Jatuh Tempo</label>
+                    <input
+                      type="date"
+                      required
+                      value={dueDate}
+                      onChange={(e) => setDueDate(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">No. Referensi / PO</label>
+                    <input
+                      type="text"
+                      value={nextDocNumber}
+                      disabled
+                      className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-slate-100 text-slate-500 font-bold text-center"
+                    />
                   </div>
                 </div>
 
-                {/* Tabel Keranjang Barang */}
                 <div>
                   <div className="flex justify-between items-center mb-3">
                     <h4 className="font-bold text-slate-800">Detail Pesanan Barang</h4>
-                    <button type="button" onClick={handleAddItem} className="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1 transition-colors">
-                      <Plus size={16} /> Tambah Baris
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRows((prev) => [
+                          ...prev,
+                          { product_sku: "", quantity: 1, price: 0, tax_rate: 12 },
+                        ])
+                      }
+                      className="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Tambah Baris
                     </button>
                   </div>
-                  
-                  <table className="w-full text-left border-collapse border border-slate-300">
-                    <thead className="bg-slate-100">
-                      <tr>
-                        <th className="p-2 border border-slate-300 text-sm font-semibold w-12 text-center">No</th>
-                        <th className="p-2 border border-slate-300 text-sm font-semibold">Pilih Produk</th>
-                        <th className="p-2 border border-slate-300 text-sm font-semibold w-24 text-center">Kuantitas</th>
-                        <th className="p-2 border border-slate-300 text-sm font-semibold w-40 text-right">Harga Satuan</th>
-                        <th className="p-2 border border-slate-300 text-sm font-semibold w-48 text-right">Subtotal</th>
-                        <th className="p-2 border border-slate-300 text-sm font-semibold w-12 text-center"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {formItems.length === 0 ? (
-                        <tr><td colSpan={6} className="p-6 text-center text-slate-400 text-sm italic border border-slate-300">Belum ada barang yang ditambahkan. Klik tombol "Tambah Baris".</td></tr>
-                      ) : (
-                        formItems.map((item, idx) => (
-                          <tr key={idx}>
-                            <td className="p-2 border border-slate-300 text-center text-sm">{idx + 1}</td>
-                            <td className="p-1 border border-slate-300">
-                              <select required className="w-full p-1.5 text-sm outline-none bg-transparent"
-                                value={item.product_sku} onChange={(e) => handleItemChange(idx, "product_sku", e.target.value)}>
-                                <option value="" disabled>Pilih Produk...</option>
-                                {products.map(p => <option key={p.sku} value={p.sku}>[{p.sku}] {p.name}</option>)}
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse border border-slate-300 min-w-[700px]">
+                      <thead className="bg-slate-100 text-slate-700">
+                        <tr>
+                          <th className="p-2 border text-sm font-semibold">Produk</th>
+                          <th className="p-2 border text-sm font-semibold w-24">Qty</th>
+                          <th className="p-2 border text-sm font-semibold w-36">Harga Satuan</th>
+                          <th className="p-2 border text-sm font-semibold w-24 text-center">PPN</th>
+                          <th className="p-2 border text-sm font-semibold w-36 text-right">Subtotal</th>
+                          <th className="p-2 border w-12"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((r, idx) => (
+                          <tr key={idx} className="hover:bg-slate-50">
+                            <td className="p-1.5 border">
+                              <select
+                                required
+                                value={r.product_sku}
+                                onChange={(e) => {
+                                  const prod = products.find((p) => p.sku === e.target.value);
+                                  updateRow(idx, {
+                                    product_sku: e.target.value,
+                                    price: prod ? prod.buy_price : 0,
+                                  });
+                                }}
+                                className="w-full p-1.5 text-sm bg-white text-slate-800 outline-none"
+                              >
+                                <option value="">Pilih Produk...</option>
+                                {products.map((p) => (
+                                  <option key={p.sku} value={p.sku}>
+                                    [{p.sku}] {p.name} (Stok: {p.stock})
+                                  </option>
+                                ))}
                               </select>
                             </td>
-                            <td className="p-1 border border-slate-300">
-                              <input type="number" min="1" required className="w-full p-1.5 text-sm text-center outline-none bg-transparent"
-                                value={item.quantity || ''} onChange={(e) => handleItemChange(idx, "quantity", e.target.value)} />
+                            <td className="p-1.5 border">
+                              <input
+                                type="number"
+                                min={1}
+                                value={r.quantity}
+                                onChange={(e) =>
+                                  updateRow(idx, { quantity: Math.max(1, Number(e.target.value)) })
+                                }
+                                className="w-full p-1.5 text-sm text-center font-bold outline-none"
+                              />
                             </td>
-                            <td className="p-1 border border-slate-300">
-                              <input type="number" min="0" required className="w-full p-1.5 text-sm text-right outline-none bg-transparent"
-                                value={item.price || ''} onChange={(e) => handleItemChange(idx, "price", e.target.value)} />
+                            <td className="p-1.5 border">
+                              <input
+                                type="number"
+                                min={0}
+                                value={r.price}
+                                onChange={(e) => updateRow(idx, { price: Number(e.target.value) })}
+                                className="w-full p-1.5 text-sm text-right outline-none"
+                              />
                             </td>
-                            <td className="p-2 border border-slate-300 text-right text-sm font-semibold bg-slate-50">
-                              {formatRupiah(item.sub_total)}
+                            <td className="p-1.5 border text-center">
+                              <select
+                                value={r.tax_rate}
+                                onChange={(e) => updateRow(idx, { tax_rate: Number(e.target.value) })}
+                                className="w-full p-1.5 text-xs font-bold text-orange-600 text-center outline-none"
+                              >
+                                <option value={0}>0%</option>
+                                <option value={11}>11%</option>
+                                <option value={12}>12%</option>
+                              </select>
                             </td>
-                            <td className="p-1 border border-slate-300 text-center">
-                              <button type="button" onClick={() => handleRemoveItem(idx)} className="text-red-500 hover:text-red-700 p-1 rounded"><Trash2 size={16} /></button>
+                            <td className="p-2 border text-right text-sm font-bold bg-slate-50 text-slate-800">
+                              {formatRp(calcRowSub(r))}
+                            </td>
+                            <td className="p-1 border text-center bg-red-50">
+                              {rows.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
+                                  className="text-red-500 hover:text-red-700"
+                                >
+                                  <Trash2 className="w-4 h-4 mx-auto" />
+                                </button>
+                              )}
                             </td>
                           </tr>
-                        ))
-                      )}
-                    </tbody>
-                    <tfoot className="bg-slate-50 font-bold">
-                      <tr>
-                        <td colSpan={4} className="p-3 border border-slate-300 text-right text-slate-700">GRAND TOTAL</td>
-                        <td className="p-3 border border-slate-300 text-right text-blue-700 text-lg">{formatRupiah(grandTotal)}</td>
-                        <td className="border border-slate-300"></td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
 
-                {/* Catatan Tambahan */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Catatan Pesanan</label>
-                  <textarea rows={2} className="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                    value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} placeholder="Instruksi khusus untuk pemasok..." />
+                  <div className="mt-4 text-right text-lg font-bold text-blue-700 p-4 bg-blue-50 rounded-lg border border-blue-100">
+                    GRAND TOTAL: {formatRp(grandTotal)}
+                  </div>
                 </div>
               </div>
 
-              {/* FOOTER ACTION */}
-              <div className="p-5 border-t border-slate-200 bg-slate-50 flex justify-end gap-3 shrink-0">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 text-slate-600 hover:bg-slate-200 rounded-lg text-sm font-bold transition-colors">Batal</button>
-                <button type="submit" disabled={isSaving} className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white px-6 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 transition-colors">
-                  {isSaving ? <Loader2 size={18} className="animate-spin" /> : <><Save size={18} /> Simpan Pesanan (PO)</>}
+              <div className="p-5 border-t border-slate-200 bg-slate-50 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowPoModal(false)}
+                  className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-200 rounded-lg"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={(e) => handleSavePurchase(e, "quotation")}
+                  className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 px-5 py-2.5 rounded-lg font-bold shadow-sm"
+                >
+                  Simpan Draf (RFQ)
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={(e) => handleSavePurchase(e, "po")}
+                  className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg font-bold shadow-sm flex items-center gap-2"
+                >
+                  <Check className="w-4 h-4" /> Simpan Pesanan (PO)
                 </button>
               </div>
             </form>
