@@ -362,8 +362,8 @@ export default function AccountPage() {
   const fetchAccounts = useCallback(async () => {
     setLoading(true);
     try {
-      // const res = await fetch(`${API_BASE}/accounts`, {
-      const res = await fetch("http://localhost:8080/api/accounts", {
+      const res = await fetch(`${API_BASE}/accounts`, {
+      // const res = await fetch("http://localhost:8080/api/accounts", {
         headers: getAuthHeaders(),
       });
       if (!res.ok) throw new Error("Gagal mengambil data Chart of Accounts");
