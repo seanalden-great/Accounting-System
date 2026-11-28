@@ -224,7 +224,7 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import Dashboard from "./pages/Dashboard";
 import AccountPage from "./pages/AccountPage";
 import Journals from "./pages/Journals";
-import Products from "./pages/Products";
+// import Products from "./pages/Products";
 import CategoryPage from "./pages/CategoryPage";
 import ContactPage from "./pages/ContactPage";
 import ExpensePage from "./pages/ExpensePage";
@@ -254,6 +254,8 @@ import PrintSaleQuotationPage from "./pages/PrintSaleQuotationPage";
 import PrintDeliveryNotePage from "./pages/PrintDeliveryNotePage";
 
 import ApprovalsPage from "./pages/ApprovalsPage";
+import ProductPage from "./pages/ProductPage";
+import ProductDetailPage from "./pages/ProductDetailPage";
 
 export default function App() {
   return (
@@ -276,7 +278,9 @@ export default function App() {
               <Route index element={<Dashboard />} />
               <Route path="accounts" element={<AccountPage />} />
               <Route path="journals" element={<Journals />} />
-              <Route path="produk" element={<Products />} />
+              <Route path="produk" element={<ProductPage />} />
+              <Route path="produk/:id" element={<ProductDetailPage />} />
+              <Route path="categories" element={<CategoryPage />} />
               <Route path="categories" element={<CategoryPage />} />
               <Route path="contacts" element={<ContactPage />} />
 
