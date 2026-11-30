@@ -1,0 +1,941 @@
+// src/pages/PayrollPage.tsx
+import { useEffect, useState, useCallback, type FormEvent } from "react";
+import {
+  CreditCard,
+  UserPlus,
+  PlayCircle,
+  Users,
+  Edit,
+  Trash2,
+  X,
+  Archive,
+  Printer,
+  Save,
+} from "lucide-react";
+import Swal from "sweetalert2";
+import { useAuth } from "../../contexts/AuthContext";
+
+type Employee = {
+  id: number;
+  nik: string;
+  name: string;
+  position: string;
+  basic_salary: number;
+  has_bpjs: boolean;
+  bank_account: string;
+  absent_days: number;
+};
+
+type PayrollDetail = {
+  id: number;
+  payroll_id: number;
+  employee_id: number;
+  basic_salary: number;
+  allowance: number;
+  bpjs_deduction: number;
+  absence_deduction: number;
+  tax_deduction: number;
+  net_salary: number;
+  employee: Employee;
+};
+
+type Payroll = {
+  id: number;
+  period_month: number;
+  period_year: number;
+  total_gross: number;
+  total_deduction: number;
+  total_net: number;
+  status: string;
+  journal_id?: number | null;
+  created_at: string;
+  details: PayrollDetail[];
+};
+
+type AuthWithPermissions = {
+  canAction?: (action: "C" | "R" | "U" | "D", moduleName: string) => boolean;
+};
+
+const API_BASE = import.meta.env.VITE_API_URL || "/api";
+
+const formatRp = (v: number) =>
+  `Rp ${Math.round(Number(v || 0)).toLocaleString("id-ID")}`;
+
+const formatNum = (v: number) =>
+  Math.round(Number(v || 0)).toLocaleString("id-ID");
+
+const formatRibuanValue = (raw: string | number): string => {
+  const digits = String(raw ?? "").replace(/[^0-9]/g, "");
+  if (!digits) return "";
+  return parseInt(digits, 10).toLocaleString("id-ID");
+};
+
+const parseRibuanValue = (formatted: string): number => {
+  const digits = formatted.replace(/\./g, "").replace(/[^0-9]/g, "");
+  return digits ? Number(digits) : 0;
+};
+
+const formatDateLongID = (isoString: string): string => {
+  if (!isoString) return "-";
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return isoString;
+  return d.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+};
+
+const escapeHtml = (str: string): string =>
+  String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
+export default function PayrollPage() {
+  const auth = useAuth() as AuthWithPermissions;
+  const canAction = (action: "C" | "R" | "U" | "D", moduleName: string) =>
+    typeof auth?.canAction === "function"
+      ? auth.canAction(action, moduleName)
+      : true;
+
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [payrolls, setPayrolls] = useState<Payroll[]>([]);
+  const [totalEmployees, setTotalEmployees] = useState(0);
+  const [estimasiGajiPokok, setEstimasiGajiPokok] = useState(0);
+  const [estimasiPotongan, setEstimasiPotongan] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [processing, setProcessing] = useState(false);
+
+  // Modal Tambah / Edit Karyawan
+  const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [savingEmp, setSavingEmp] = useState(false);
+
+  const [nik, setNik] = useState("");
+  const [name, setName] = useState("");
+  const [position, setPosition] = useState("");
+  const [bankAccount, setBankAccount] = useState("");
+  const [absentDays, setAbsentDays] = useState("0");
+  const [basicSalary, setBasicSalary] = useState("");
+  const [hasBpjs, setHasBpjs] = useState<"1" | "0">("1");
+
+  const authHeaders = useCallback((): HeadersInit => {
+    const token = localStorage.getItem("token");
+    return {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  }, []);
+
+  const fetchOverview = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/payroll`, {
+        headers: authHeaders(),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal mengambil data penggajian.");
+      }
+      setEmployees(json.employees || []);
+      setPayrolls(json.payrolls || []);
+      setTotalEmployees(Number(json.total_employees || 0));
+      setEstimasiGajiPokok(Number(json.estimasi_gaji_pokok || 0));
+      setEstimasiPotongan(Number(json.estimasi_potongan || 0));
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Aksi Gagal!",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Gagal memuat data penggajian.",
+        confirmButtonColor: "#ef4444",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [authHeaders]);
+
+  useEffect(() => {
+    fetchOverview();
+  }, [fetchOverview]);
+
+  // --- MODAL KARYAWAN ---
+  const openEmployeeModal = (mode: "create" | "edit", emp?: Employee) => {
+    if (mode === "edit" && emp) {
+      setModalMode("edit");
+      setEditingId(emp.id);
+      setNik(emp.nik);
+      setName(emp.name);
+      setPosition(emp.position);
+      setBankAccount(emp.bank_account || "");
+      setAbsentDays(String(emp.absent_days ?? 0));
+      setBasicSalary(formatRibuanValue(Math.floor(Number(emp.basic_salary) || 0)));
+      setHasBpjs(emp.has_bpjs ? "1" : "0");
+    } else {
+      setModalMode("create");
+      setEditingId(null);
+      setNik("");
+      setName("");
+      setPosition("");
+      setBankAccount("");
+      setAbsentDays("0");
+      setBasicSalary("");
+      setHasBpjs("1");
+    }
+  };
+
+  const handleSaveEmployee = async (e: FormEvent) => {
+    e.preventDefault();
+    const salaryNum = parseRibuanValue(basicSalary);
+    const absentNum = Number(absentDays || 0);
+
+    if (absentNum < 0 || absentNum > 31) {
+      Swal.fire({
+        icon: "warning",
+        title: "Absensi Tidak Valid",
+        text: "Jumlah hari absen harus berada di antara 0 sampai 31 hari.",
+        confirmButtonColor: "#0d9488",
+      });
+      return;
+    }
+
+    setSavingEmp(true);
+    Swal.fire({
+      title: "Menyimpan Data Karyawan...",
+      text: "Mohon tunggu sebentar.",
+      allowOutsideClick: false,
+      showConfirmButton: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+
+    try {
+      const isEdit = modalMode === "edit" && editingId !== null;
+      const url = isEdit
+        ? `${API_BASE}/payroll/employees/${editingId}`
+        : `${API_BASE}/payroll/employees`;
+
+      const res = await fetch(url, {
+        method: isEdit ? "PUT" : "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          nik: nik.trim().toUpperCase(),
+          name: name.trim(),
+          position: position.trim(),
+          basic_salary: salaryNum,
+          has_bpjs: hasBpjs === "1",
+          bank_account: bankAccount.trim(),
+          absent_days: absentNum,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal menyimpan data karyawan.");
+      }
+
+      setModalMode(null);
+      await fetchOverview();
+
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil!",
+        text: json.message || "Data karyawan berhasil disimpan.",
+        timer: 3500,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        position: "center",
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Aksi Gagal!",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Gagal menyimpan data karyawan.",
+        confirmButtonColor: "#ef4444",
+      });
+    } finally {
+      setSavingEmp(false);
+    }
+  };
+
+  const handleDeleteEmployee = async (emp: Employee) => {
+    const result = await Swal.fire({
+      title: "Hapus Data Karyawan?",
+      html: `Apakah Anda sangat yakin ingin menghapus data karyawan <b>"${escapeHtml(
+        emp.name
+      )}"</b> dari sistem HRD?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#ef4444",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Ya, Hapus!",
+      cancelButtonText: "Batal",
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) return;
+
+    Swal.fire({
+      title: "Menghapus Data...",
+      text: "Mohon tunggu sebentar.",
+      allowOutsideClick: false,
+      showConfirmButton: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+
+    try {
+      const res = await fetch(`${API_BASE}/payroll/employees/${emp.id}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal menghapus data karyawan.");
+      }
+
+      await fetchOverview();
+
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil!",
+        text:
+          json.message || "Data Karyawan berhasil dihapus dari sistem HRD.",
+        timer: 3500,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        position: "center",
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Aksi Gagal!",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Gagal menghapus data karyawan.",
+        confirmButtonColor: "#ef4444",
+      });
+    }
+  };
+
+  // --- PROSES PENGGAJIAN BULAN INI ---
+  const handleProcessPayroll = async () => {
+    const confirm = await Swal.fire({
+      title: "Proses Gaji Bulan Ini?",
+      text: "Proses penggajian akan memotong Saldo Kas/Bank secara langsung, mereset hari absen karyawan ke 0, dan mencetak rekap otomatis. Tindakan ini tidak bisa di-undo (dibatalkan). Lanjutkan?",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#0d9488",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Ya, Proses Sekarang!",
+      cancelButtonText: "Batal",
+      reverseButtons: true,
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    setProcessing(true);
+    Swal.fire({
+      title: "Memproses Penggajian...",
+      text: "Menghitung slip gaji, potongan BPJS & absensi, serta membuat jurnal otomatis.",
+      allowOutsideClick: false,
+      showConfirmButton: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+
+    try {
+      const res = await fetch(`${API_BASE}/payroll/process`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal memproses penggajian.");
+      }
+
+      await fetchOverview();
+
+      Swal.fire({
+        icon: "success",
+        title: "Penggajian Berhasil!",
+        text: json.message || "Gaji bulan ini berhasil diproses!",
+        timer: 4000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        position: "center",
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Proses Gagal!",
+        text:
+          err instanceof Error ? err.message : "Gagal memproses penggajian.",
+        confirmButtonColor: "#ef4444",
+      });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  // --- CETAK SLIP GAJI PDF (SAMA PERSIS DENGAN slip_print.blade.php) ---
+  const handlePrintSlip = (payroll: Payroll, detail: PayrollDetail) => {
+    const emp = detail.employee;
+    const printDate = formatDateLongID(payroll.created_at);
+
+    const slipHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Slip Gaji - ${escapeHtml(emp?.name || "-")}</title>
+  <style>
+    body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 40px; color: #333; background: #fff; font-size: 14px; }
+    .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 30px; }
+    .title { font-size: 22px; font-weight: bold; letter-spacing: 1px; }
+    .subtitle { font-size: 14px; color: #555; margin-top: 5px; }
+    .emp-info { margin-bottom: 30px; width: 100%; border-collapse: collapse; }
+    .emp-info td { padding: 6px; }
+    .salary-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; border: 1.5px solid #000; }
+    .salary-table th, .salary-table td { border: 1px solid #777; padding: 12px; text-align: left; }
+    .salary-table th { background-color: #f4f4f4; text-align: center; }
+    .right { text-align: right; }
+    .net-pay { font-size: 16px; font-weight: bold; background-color: #e2e8f0; }
+    .signatures { width: 100%; margin-top: 50px; text-align: center; }
+    .signatures td { padding-top: 80px; }
+    @media print { .no-print { display: none; } body { padding: 15mm; } }
+  </style>
+</head>
+<body onload="window.print()">
+  <button class="no-print" onclick="window.print()" style="padding:10px 15px;margin-bottom:20px;font-weight:bold;cursor:pointer;">🖨️ Cetak Dokumen</button>
+
+  <div class="header">
+    <div class="title">PT MEKATATA PERKASA MAKMUR</div>
+    <div class="subtitle">SLIP GAJI KARYAWAN (CONFIDENTIAL)</div>
+    <div class="subtitle" style="font-weight:bold;margin-top:10px;">Periode: Bulan ${payroll.period_month} Tahun ${payroll.period_year}</div>
+  </div>
+
+  <table class="emp-info">
+    <tr>
+      <td width="150"><strong>NIK Karyawan</strong></td><td width="10">:</td><td>${escapeHtml(emp?.nik || "-")}</td>
+      <td width="150"><strong>Jabatan / Posisi</strong></td><td width="10">:</td><td>${escapeHtml(emp?.position || "-")}</td>
+    </tr>
+    <tr>
+      <td><strong>Nama Lengkap</strong></td><td>:</td><td>${escapeHtml(emp?.name || "-")}</td>
+      <td><strong>Rekening Bank</strong></td><td>:</td><td>${escapeHtml(emp?.bank_account || "-")}</td>
+    </tr>
+  </table>
+
+  <table class="salary-table">
+    <thead>
+      <tr>
+        <th>KETERANGAN (KOMPONEN GAJI)</th>
+        <th class="right">NOMINAL (Rp)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Gaji Pokok (Basic Salary)</td>
+        <td class="right">${formatNum(detail.basic_salary)}</td>
+      </tr>
+      <tr>
+        <td colspan="2" style="background-color:#f8f9fa;font-weight:bold;font-style:italic;">KOMPONEN POTONGAN</td>
+      </tr>
+      <tr>
+        <td>Potongan BPJS (Kesehatan &amp; Jaminan Hari Tua)</td>
+        <td class="right" style="color:red;">(${formatNum(detail.bpjs_deduction)})</td>
+      </tr>
+      <tr>
+        <td>Potongan Absensi / Kehadiran</td>
+        <td class="right" style="color:red;">(${formatNum(detail.absence_deduction)})</td>
+      </tr>
+      <tr class="net-pay">
+        <td>TOTAL GAJI BERSIH (TAKE HOME PAY)</td>
+        <td class="right">${formatRp(detail.net_salary)}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <table class="signatures">
+    <tr>
+      <td width="50%">Penerima,<br><br><br><br><br><strong>${escapeHtml(emp?.name || "-")}</strong></td>
+      <td width="50%">Surabaya, ${escapeHtml(printDate)}<br>Dibuat Oleh,<br><br><br><br><br><strong>HRD &amp; Keuangan</strong></td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.open();
+      win.document.write(slipHtml);
+      win.document.close();
+    }
+  };
+
+  return (
+    <div className="space-y-6 pb-10 text-slate-800">
+      {/* HEADER */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
+            <CreditCard className="w-7 h-7 text-teal-600" /> Penggajian (Payroll)
+            &amp; HR
+          </h1>
+          <p className="text-slate-500 mt-1">
+            Kelola data karyawan, komponen gaji, hitung BPJS, dan proses slip
+            gaji.
+          </p>
+        </div>
+
+        {canAction("C", "Penggajian") && (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => openEmployeeModal("create")}
+              className="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-lg font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
+            >
+              <UserPlus className="w-4 h-4 text-blue-600" /> Tambah Karyawan
+            </button>
+
+            <button
+              type="button"
+              onClick={handleProcessPayroll}
+              disabled={processing || employees.length === 0}
+              className="bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
+            >
+              <PlayCircle className="w-4 h-4" />{" "}
+              {processing ? "Memproses..." : "Proses Gaji Bulan Ini"}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* RINGKASAN HRD */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-blue-500">
+          <p className="text-sm text-slate-500 font-bold uppercase mb-2">
+            Total Karyawan Aktif
+          </p>
+          <h3 className="text-3xl font-bold text-slate-800">
+            {totalEmployees}{" "}
+            <span className="text-sm font-normal text-slate-400">Orang</span>
+          </h3>
+        </div>
+
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-teal-500">
+          <p className="text-sm text-slate-500 font-bold uppercase mb-2">
+            Estimasi Beban Gaji Pokok
+          </p>
+          <h3 className="text-3xl font-bold text-teal-600">
+            {formatRp(estimasiGajiPokok)}
+          </h3>
+          <p className="text-xs text-slate-400 mt-2">Bulan berjalan</p>
+        </div>
+
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-rose-500">
+          <p className="text-sm text-slate-500 font-bold uppercase mb-2">
+            Estimasi Potongan (BPJS 3% + Absen)
+          </p>
+          <h3 className="text-3xl font-bold text-rose-600">
+            {formatRp(estimasiPotongan)}
+          </h3>
+          <p className="text-xs text-slate-400 mt-2">
+            Dipotong dari gaji kotor
+          </p>
+        </div>
+      </div>
+
+      {/* TABEL DATA KARYAWAN */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="p-4 border-b border-slate-100 bg-slate-50 font-bold text-slate-700 flex justify-between items-center">
+          <span className="flex items-center gap-2">
+            <Users className="w-5 h-5 text-slate-500" /> Database Karyawan
+            (Master Data)
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm border-collapse min-w-[900px]">
+            <thead className="bg-white border-b border-slate-200">
+              <tr>
+                <th className="p-4 text-slate-600 w-28">NIK</th>
+                <th className="p-4 text-slate-600">Nama Lengkap</th>
+                <th className="p-4 text-slate-600">Jabatan</th>
+                <th className="p-4 text-slate-600 text-center">Absen</th>
+                <th className="p-4 text-slate-600 text-right">
+                  Gaji Pokok (Rp)
+                </th>
+                <th className="p-4 text-slate-600 text-center">Status BPJS</th>
+                <th className="p-4 text-slate-600 text-center w-28">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="p-10 text-center text-slate-500 animate-pulse"
+                  >
+                    Memuat data karyawan...
+                  </td>
+                </tr>
+              ) : employees.length > 0 ? (
+                employees.map((emp) => (
+                  <tr
+                    key={emp.id}
+                    className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
+                  >
+                    <td className="p-4 font-mono font-bold text-slate-500">
+                      {emp.nik}
+                    </td>
+                    <td className="p-4 font-bold text-slate-800">
+                      {emp.name}
+                      {emp.bank_account && (
+                        <span className="block text-xs font-normal text-slate-400">
+                          {emp.bank_account}
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-4">
+                      <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded text-xs font-bold border border-slate-200">
+                        {emp.position}
+                      </span>
+                    </td>
+                    <td className="p-4 text-center">
+                      <span
+                        className={`px-2 py-0.5 rounded text-xs font-bold ${
+                          emp.absent_days > 0
+                            ? "bg-amber-100 text-amber-800 border border-amber-200"
+                            : "text-slate-400"
+                        }`}
+                      >
+                        {emp.absent_days} hari
+                      </span>
+                    </td>
+                    <td className="p-4 text-right font-bold text-teal-600">
+                      {formatNum(emp.basic_salary)}
+                    </td>
+                    <td className="p-4 text-center">
+                      {emp.has_bpjs ? (
+                        <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-bold border border-emerald-200">
+                          Terdaftar
+                        </span>
+                      ) : (
+                        <span className="px-2 py-1 bg-rose-100 text-rose-700 rounded text-xs font-bold border border-rose-200">
+                          Tidak Terdaftar
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-4 text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        {canAction("U", "Penggajian") && (
+                          <button
+                            type="button"
+                            onClick={() => openEmployeeModal("edit", emp)}
+                            title="Edit Karyawan"
+                            className="text-blue-500 hover:bg-blue-100 p-2 rounded transition-colors"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                        )}
+                        {canAction("D", "Penggajian") && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEmployee(emp)}
+                            title="Hapus Karyawan"
+                            className="text-red-500 hover:bg-red-100 p-2 rounded transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="p-10 text-center text-slate-500 font-medium"
+                  >
+                    <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                    Belum ada data Karyawan yang tersimpan di sistem. Silakan
+                    tekan tombol &apos;Tambah Karyawan&apos;.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* RIWAYAT PENGGAJIAN & TOMBOL CETAK SLIP */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-6">
+        <div className="p-4 border-b border-slate-100 bg-slate-50 font-bold text-slate-700 flex items-center gap-2">
+          <Archive className="w-4 h-4 text-slate-500" /> Riwayat Penggajian
+          &amp; Cetak Slip Gaji
+        </div>
+
+        <div className="p-4">
+          {payrolls.length > 0 ? (
+            payrolls.map((pr) => (
+              <div
+                key={pr.id}
+                className="mb-4 last:mb-0 border border-slate-200 rounded-lg overflow-hidden"
+              >
+                <div className="bg-slate-100 p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200">
+                  <h4 className="font-bold text-slate-800">
+                    Periode: Bulan {pr.period_month} Tahun {pr.period_year}
+                  </h4>
+                  <span className="px-3 py-1 bg-teal-100 text-teal-800 text-xs font-bold rounded-full border border-teal-200">
+                    Total Pencairan: {formatRp(pr.total_net)}
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="p-3 font-semibold">Nama Karyawan</th>
+                        <th className="p-3 text-right font-semibold">
+                          Gaji Pokok (Kotor)
+                        </th>
+                        <th className="p-3 text-right font-semibold">
+                          Potongan (Absen+BPJS)
+                        </th>
+                        <th className="p-3 text-right font-semibold">
+                          Gaji Bersih (THP)
+                        </th>
+                        <th className="p-3 text-center font-semibold">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(pr.details || []).map((det) => (
+                        <tr
+                          key={det.id}
+                          className="border-t border-slate-100 hover:bg-slate-50 transition-colors"
+                        >
+                          <td className="p-3 font-bold text-slate-800">
+                            {det.employee?.name || "-"}
+                          </td>
+                          <td className="p-3 text-right text-slate-600 whitespace-nowrap">
+                            {formatRp(det.basic_salary)}
+                          </td>
+                          <td className="p-3 text-right text-rose-600 font-medium whitespace-nowrap">
+                            {formatRp(
+                              Number(det.bpjs_deduction || 0) +
+                                Number(det.absence_deduction || 0)
+                            )}
+                          </td>
+                          <td className="p-3 text-right font-bold text-teal-700 whitespace-nowrap">
+                            {formatRp(det.net_salary)}
+                          </td>
+                          <td className="p-3 text-center whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handlePrintSlip(pr, det)}
+                              className="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-md text-xs font-bold transition-colors shadow-sm inline-flex items-center gap-1.5"
+                            >
+                              <Printer className="w-3.5 h-3.5" /> Cetak Slip PDF
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-center text-slate-400 py-4 italic">
+              Belum ada riwayat penggajian yang diproses.
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* MODAL FORM KARYAWAN */}
+      {modalMode && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4 backdrop-blur-sm"
+          onClick={() => setModalMode(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col border-t-4 border-teal-600"
+          >
+            <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
+              <h3 className="text-xl font-bold text-slate-800">
+                {modalMode === "edit"
+                  ? "Ubah Data Karyawan"
+                  : "Tambah Data Karyawan Baru"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalMode(null)}
+                className="text-slate-400 hover:text-red-500 bg-white rounded-full p-1 shadow-sm transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEmployee} className="p-6 space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    NIK (Nomor Induk Karyawan)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={50}
+                    value={nik}
+                    onChange={(e) => setNik(e.target.value)}
+                    placeholder="Cth: EMP-2611-001"
+                    className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-teal-500 font-mono text-sm uppercase"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={150}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Nama sesuai KTP"
+                    className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    Jabatan (Posisi)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={position}
+                    onChange={(e) => setPosition(e.target.value)}
+                    placeholder="Cth: Staf Keuangan"
+                    className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    Nomor Rekening Bank (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={bankAccount}
+                    onChange={(e) => setBankAccount(e.target.value)}
+                    placeholder="Cth: BCA - 123456789"
+                    className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    Absen (Hari)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    max={31}
+                    value={absentDays}
+                    onChange={(e) => setAbsentDays(e.target.value)}
+                    className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-teal-500 text-sm text-center font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 border-t border-slate-200 pt-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                      Gaji Pokok (Basic Salary)
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500 text-sm">
+                        Rp
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        required
+                        placeholder="0"
+                        value={basicSalary}
+                        onChange={(e) =>
+                          setBasicSalary(formatRibuanValue(e.target.value))
+                        }
+                        className="w-full pl-10 pr-3 py-2.5 border border-slate-300 bg-white text-slate-800 rounded-lg font-bold outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                      Status BPJS (JHT &amp; Kesehatan)
+                    </label>
+                    <select
+                      required
+                      value={hasBpjs}
+                      onChange={(e) =>
+                        setHasBpjs(e.target.value as "1" | "0")
+                      }
+                      className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-teal-500 text-sm font-medium"
+                    >
+                      <option value="1">Terdaftar (Dipotong 3%)</option>
+                      <option value="0">
+                        Tidak Terdaftar (Tanpa Potongan)
+                      </option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setModalMode(null)}
+                  className="px-5 py-2.5 text-slate-600 hover:bg-slate-100 rounded-lg font-bold transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEmp}
+                  className="bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white px-6 py-2.5 rounded-lg font-bold transition-colors flex items-center gap-2 shadow-md"
+                >
+                  <Save className="w-4 h-4" />{" "}
+                  {savingEmp ? "Menyimpan..." : "Simpan Karyawan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

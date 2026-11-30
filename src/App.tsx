@@ -260,6 +260,7 @@ import WarehousesPage from "./pages/WarehousesPage";
 import JournalsPage from "./pages/Journals";
 import JournalLedgerPage from "./pages/JournalLedgerPage";
 import BankReconciliationPage from "./pages/BankReconciliationPage";
+import PayrollPage from "./pages/PayrollPage";
 
 export default function App() {
   return (
@@ -329,6 +330,7 @@ export default function App() {
               <Route path="/journals" element={<JournalsPage />} />
               <Route path="/journals/ledger" element={<JournalLedgerPage />} />
               <Route path="/journals/reconciliation" element={<BankReconciliationPage />} />
+              <Route path="/payroll" element={<PayrollPage />} />
             </Route>
           </Route>
 
