@@ -1,0 +1,396 @@
+// src/pages/UsersManagementPage.tsx
+import { useState, useEffect, useCallback, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import Swal from "sweetalert2";
+import api from "../lib/axios";
+import { useAuth } from "../../contexts/AuthContext";
+import {
+  ArrowLeft,
+  Users,
+  Shield,
+  Edit,
+  Trash2,
+  X,
+  Loader2,
+} from "lucide-react";
+
+type ManagedUser = {
+  id: number;
+  name: string;
+  full_name?: string;
+  email: string;
+  role: string;
+};
+
+type AuthUserShape = {
+  user?: {
+    id?: number;
+    email?: string;
+    role?: string;
+  } | null;
+};
+
+const escapeHtml = (str: string): string =>
+  String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
+export default function UsersManagementPage() {
+  const auth = useAuth() as AuthUserShape;
+  const currentUser = auth?.user;
+
+  const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [roles, setRoles] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Modal Ubah Jabatan (Role)
+  const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
+  const [selectedRole, setSelectedRole] = useState("");
+  const [savingRole, setSavingRole] = useState(false);
+
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/settings/users");
+      setUsers(res.data.users || []);
+      setRoles(res.data.roles || []);
+    } catch (error) {
+      console.error("Gagal mengambil daftar pengguna:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Memuat",
+        text: "Tidak dapat mengambil daftar pengguna dari server.",
+        confirmButtonColor: "#ef4444",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  const isCurrentUser = (u: ManagedUser): boolean => {
+    if (!currentUser) return false;
+    if (currentUser.id !== undefined && currentUser.id === u.id) return true;
+    if (currentUser.email && currentUser.email === u.email) return true;
+    return false;
+  };
+
+  const openRoleModal = (u: ManagedUser) => {
+    setEditingUser(u);
+    setSelectedRole(u.role || "Staff");
+  };
+
+  const handleUpdateRole = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+
+    // Validasi Anti-Lockout juga di sisi client
+    if (
+      isCurrentUser(editingUser) &&
+      selectedRole !== "Admin" &&
+      selectedRole !== "Direktur"
+    ) {
+      Swal.fire({
+        icon: "error",
+        title: "Akses Ditolak",
+        text: "Anda tidak diizinkan menurunkan jabatan akun Anda sendiri (Anti-Lockout).",
+        confirmButtonColor: "#ef4444",
+      });
+      return;
+    }
+
+    setSavingRole(true);
+    try {
+      const res = await api.put(`/settings/users/${editingUser.id}`, {
+        role: selectedRole,
+      });
+      setEditingUser(null);
+      await fetchUsers();
+
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil!",
+        text:
+          res.data.message ||
+          `Hak akses untuk ${editingUser.name} berhasil diperbarui!`,
+        timer: 3000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+      });
+    } catch (error: unknown) {
+      const errMsg =
+        (error as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || "Gagal memperbarui jabatan pengguna.";
+      Swal.fire({
+        icon: "error",
+        title: "Aksi Gagal!",
+        text: errMsg,
+        confirmButtonColor: "#ef4444",
+      });
+    } finally {
+      setSavingRole(false);
+    }
+  };
+
+  const handleDeleteUser = async (u: ManagedUser) => {
+    if (isCurrentUser(u)) return;
+
+    const confirm = await Swal.fire({
+      title: "Hapus Akun Pengguna?",
+      html: `PERINGATAN: Yakin ingin menghapus permanen akun <b>"${escapeHtml(
+        u.name || u.full_name || "-"
+      )}"</b>?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#ef4444",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Ya, Hapus Permanen!",
+      cancelButtonText: "Batal",
+      reverseButtons: true,
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    try {
+      const res = await api.delete(`/settings/users/${u.id}`);
+      await fetchUsers();
+
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil!",
+        text:
+          res.data.message ||
+          "Akun pengguna berhasil dihapus permanen dari sistem ERP.",
+        timer: 3000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+      });
+    } catch (error: unknown) {
+      const errMsg =
+        (error as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || "Gagal menghapus akun pengguna.";
+      Swal.fire({
+        icon: "error",
+        title: "Aksi Gagal!",
+        text: errMsg,
+        confirmButtonColor: "#ef4444",
+      });
+    }
+  };
+
+  return (
+    <div className="space-y-6 pb-10 max-w-5xl mx-auto md:mx-0 text-slate-800">
+      {/* HEADER */}
+      <div className="flex items-center gap-4">
+        <Link
+          to="/settings"
+          className="text-slate-400 hover:text-blue-600 bg-white p-2 rounded-lg shadow-sm border border-slate-200 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Link>
+        <div>
+          <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
+            <Users className="text-blue-600 w-7 h-7" /> Daftar Pengguna
+          </h1>
+          <p className="text-slate-500 mt-1">
+            Kelola akun staf yang terdaftar dan tentukan otoritas jabatannya.
+          </p>
+        </div>
+      </div>
+
+      {/* TABEL DAFTAR PENGGUNA */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className="p-4 text-sm font-semibold text-slate-600">
+                  Nama Pengguna
+                </th>
+                <th className="p-4 text-sm font-semibold text-slate-600">
+                  Alamat Email (Login)
+                </th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-center">
+                  Jabatan / Role Aktif
+                </th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-center w-28">
+                  Aksi
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="p-8 text-center text-slate-500 animate-pulse"
+                  >
+                    Memuat daftar pengguna...
+                  </td>
+                </tr>
+              ) : users.length > 0 ? (
+                users.map((u) => {
+                  const displayName = u.name || u.full_name || "-";
+                  const isMe = isCurrentUser(u);
+                  const isExecutive =
+                    u.role === "Admin" || u.role === "Direktur";
+
+                  return (
+                    <tr
+                      key={u.id}
+                      className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
+                    >
+                      <td className="p-4 text-sm font-bold text-slate-800">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                            {displayName.slice(0, 2)}
+                          </div>
+                          <span>{displayName}</span>
+                          {isMe && (
+                            <span className="px-2 py-0.5 bg-slate-800 text-white text-[10px] rounded-full font-bold">
+                              ANDA
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="p-4 text-sm text-slate-600 font-medium">
+                        {u.email}
+                      </td>
+
+                      <td className="p-4 text-center">
+                        <span
+                          className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${
+                            isExecutive
+                              ? "bg-indigo-100 text-indigo-700"
+                              : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          <Shield className="w-3 h-3" /> {u.role || "Staff"}
+                        </span>
+                      </td>
+
+                      <td className="p-4 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openRoleModal(u)}
+                            title="Ubah Jabatan (Role)"
+                            className="text-blue-500 hover:bg-blue-100 p-2 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+
+                          {!isMe ? (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteUser(u)}
+                              title="Hapus Akun"
+                              className="text-red-500 hover:bg-red-100 p-2 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              title="Anda tidak dapat menghapus diri sendiri"
+                              className="text-slate-300 p-2 cursor-not-allowed"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={4} className="p-8 text-center text-slate-500">
+                    Belum ada pengguna terdaftar.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* MODAL UBAH ROLE PENGGUNA */}
+      {editingUser && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+          onClick={() => setEditingUser(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col border-t-4 border-blue-600"
+          >
+            <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
+              <h3 className="text-lg font-bold text-slate-800">
+                Ubah Jabatan (Role)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateRole} className="p-5 space-y-4">
+              <p className="text-sm font-medium text-slate-600 mb-2">
+                Pilih jabatan baru untuk{" "}
+                <b className="text-slate-800">
+                  {editingUser.name || editingUser.full_name}
+                </b>
+                :
+              </p>
+
+              <div>
+                <select
+                  required
+                  value={selectedRole}
+                  onChange={(e) => setSelectedRole(e.target.value)}
+                  className="w-full border border-slate-300 bg-white text-slate-700 rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                >
+                  {roles.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="px-4 py-2 text-slate-600 font-bold bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingRole}
+                  className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-5 py-2 rounded-lg font-bold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  {savingRole && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Terapkan Jabatan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

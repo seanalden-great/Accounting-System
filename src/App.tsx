@@ -261,6 +261,8 @@ import JournalsPage from "./pages/Journals";
 import JournalLedgerPage from "./pages/JournalLedgerPage";
 import BankReconciliationPage from "./pages/BankReconciliationPage";
 import PayrollPage from "./pages/PayrollPage";
+import RolePermissionsPage from "./pages/RolePermissionPage";
+import UsersManagementPage from "./pages/UsersManagementPage";
 
 export default function App() {
   return (
@@ -335,6 +337,10 @@ export default function App() {
               <Route path="/reports/profit-loss" element={<FinancialReportPage />} />
               <Route path="/reports/balance-sheet" element={<FinancialReportPage />} />
               <Route path="/reports/cash-flow" element={<FinancialReportPage />} />
+
+              <Route path="/settings" element={<SettingPage />} />
+              <Route path="/settings/roles" element={<RolePermissionsPage />} />
+              <Route path="/settings/users" element={<UsersManagementPage />} />
             </Route>
           </Route>
 
