@@ -716,6 +716,7 @@ export default function Header({
   const handleLocaleChange = (lang: "id" | "en") => {
     setLocale(lang);
     localStorage.setItem("app-locale", lang);
+    window.dispatchEvent(new Event("app-locale-changed"));
   };
 
   // --- PENGELOMPOKAN NOTIFIKASI JATUH TEMPO (Sama seperti app.blade.php) ---
