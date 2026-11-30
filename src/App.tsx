@@ -256,6 +256,7 @@ import PrintDeliveryNotePage from "./pages/PrintDeliveryNotePage";
 import ApprovalsPage from "./pages/ApprovalsPage";
 import ProductPage from "./pages/ProductPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
+import WarehousesPage from "./pages/WarehousesPage";
 
 export default function App() {
   return (
@@ -306,6 +307,7 @@ export default function App() {
               {/* Operasional & Pengaturan */}
               <Route path="expenses" element={<ExpensePage />} />
               <Route path="inventory" element={<InventoryPage />} />
+              <Route path="warehouses" element={<WarehousesPage />} />
               <Route path="fixed-assets" element={<FixedAssetPage />} />
               <Route path="settings" element={<SettingPage />} />
               <Route path="faq" element={<FAQPage />} />
