@@ -331,6 +331,10 @@ export default function App() {
               <Route path="/journals/ledger" element={<JournalLedgerPage />} />
               <Route path="/journals/reconciliation" element={<BankReconciliationPage />} />
               <Route path="/payroll" element={<PayrollPage />} />
+
+              <Route path="/reports/profit-loss" element={<FinancialReportPage />} />
+              <Route path="/reports/balance-sheet" element={<FinancialReportPage />} />
+              <Route path="/reports/cash-flow" element={<FinancialReportPage />} />
             </Route>
           </Route>
 
