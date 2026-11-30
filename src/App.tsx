@@ -263,6 +263,7 @@ import BankReconciliationPage from "./pages/BankReconciliationPage";
 import PayrollPage from "./pages/PayrollPage";
 import RolePermissionsPage from "./pages/RolePermissionPage";
 import UsersManagementPage from "./pages/UsersManagementPage";
+import ProfilePage from "./pages/ProfilePage";
 
 export default function App() {
   return (
@@ -341,6 +342,8 @@ export default function App() {
               <Route path="/settings" element={<SettingPage />} />
               <Route path="/settings/roles" element={<RolePermissionsPage />} />
               <Route path="/settings/users" element={<UsersManagementPage />} />
+
+              <Route path="/profile" element={<ProfilePage />} />
             </Route>
           </Route>
 
