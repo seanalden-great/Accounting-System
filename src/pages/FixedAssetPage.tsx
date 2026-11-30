@@ -1,217 +1,1224 @@
-// src/pages/FixedAssets.tsx
-import { useState, useEffect, useCallback } from "react";
-import api from "../lib/axios";
-import { formatRupiah } from "../lib/utils";
-import { Briefcase, Plus, X, Loader2, Search, TrendingDown, CheckCircle2 } from "lucide-react";
+// // src/pages/FixedAssets.tsx
+// import { useState, useEffect, useCallback } from "react";
+// import api from "../lib/axios";
+// import { formatRupiah } from "../lib/utils";
+// import { Briefcase, Plus, X, Loader2, Search, TrendingDown, CheckCircle2 } from "lucide-react";
 
-type Account = { code: string; name: string; };
-type FixedAsset = { id: number; name: string; purchase_date: string; purchase_price: number; useful_life: number; accum_depreciation: number; status: string; };
+// type Account = { code: string; name: string; };
+// type FixedAsset = { id: number; name: string; purchase_date: string; purchase_price: number; useful_life: number; accum_depreciation: number; status: string; };
+
+// export default function FixedAssetPage() {
+//   const [assets, setAssets] = useState<FixedAsset[]>([]);
+//   const [cashAccounts, setCashAccounts] = useState<Account[]>([]);
+//   const [assetAccounts, setAssetAccounts] = useState<Account[]>([]);
+  
+//   const [isLoading, setIsLoading] = useState(true);
+//   const [searchTerm, setSearchTerm] = useState("");
+
+//   const [isModalOpen, setIsModalOpen] = useState(false);
+//   const [isSaving, setIsSaving] = useState(false);
+//   const [formData, setFormData] = useState({
+//     name: "", purchase_date: new Date().toISOString().split('T')[0], purchase_price: "", useful_life: "", payment_account: "", asset_account: ""
+//   });
+
+//   const fetchData = useCallback(async () => {
+//     setIsLoading(true);
+//     try {
+//       const [astRes, accRes] = await Promise.all([
+//         api.get('/fixed-assets'),
+//         api.get('/accounts')
+//       ]);
+//       setAssets(astRes.data.data || []);
+      
+//       const allAccs = accRes.data.data || [];
+//       setCashAccounts(allAccs.filter((a: Account) => a.code.startsWith('111'))); // Kas/Bank
+//       setAssetAccounts(allAccs.filter((a: Account) => a.code.startsWith('121'))); // Aset Tetap
+//     } catch (error) {
+//       console.error("Gagal mengambil data:", error);
+//     } finally {
+//       setIsLoading(false);
+//     }
+//   }, []);
+
+//   useEffect(() => { fetchData(); }, [fetchData]);
+
+//   const handleSubmit = async (e: React.FormEvent) => {
+//     e.preventDefault();
+//     setIsSaving(true);
+//     try {
+//       await api.post('/fixed-assets', {
+//         ...formData,
+//         purchase_price: Number(formData.purchase_price),
+//         useful_life: Number(formData.useful_life)
+//       });
+//       setIsModalOpen(false);
+//       setFormData({ name: "", purchase_date: new Date().toISOString().split('T')[0], purchase_price: "", useful_life: "", payment_account: "", asset_account: "" });
+//       fetchData();
+//     } catch (error: any) {
+//       alert(error.response?.data?.error || "Gagal mendaftarkan aset");
+//     } finally {
+//       setIsSaving(false);
+//     }
+//   };
+
+//   const handleDepreciate = async (id: number) => {
+//     if(!confirm("Proses penyusutan 1 bulan untuk aset ini? Jurnal akan otomatis dibuat.")) return;
+//     try {
+//       await api.put(`/fixed-assets/${id}/depreciate`);
+//       fetchData();
+//     } catch (error: any) {
+//       alert(error.response?.data?.error || "Gagal memproses penyusutan");
+//     }
+//   };
+
+//   const filteredAssets = assets.filter(a => a.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+//   return (
+//     <div className="space-y-6 pb-10">
+//       <div className="flex justify-between items-center gap-4">
+//         <div>
+//           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
+//             <Briefcase className="text-slate-700" size={28} /> Aset Tetap (Fixed Assets)
+//           </h1>
+//           <p className="text-slate-500 mt-1">Kelola pembelian inventaris perusahaan dan jurnal penyusutan otomatis</p>
+//         </div>
+//         <button 
+//           onClick={() => setIsModalOpen(true)}
+//           className="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm flex items-center gap-2"
+//         >
+//           <Plus size={18} /> Beli Aset Baru
+//         </button>
+//       </div>
+
+//       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+//         <div className="p-4 border-b border-slate-200 bg-slate-50">
+//           <div className="relative w-full sm:w-80">
+//             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+//             <input 
+//               type="text" placeholder="Cari nama aset..." 
+//               className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-slate-500"
+//               value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+//             />
+//           </div>
+//         </div>
+
+//         <div className="overflow-x-auto">
+//           <table className="w-full text-left border-collapse min-w-[900px]">
+//             <thead className="bg-white border-b border-slate-200">
+//               <tr>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Nama Aset</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Tgl Beli</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-right">Harga Beli</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-right">Akumulasi Susut</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-right">Nilai Buku</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-center">Aksi</th>
+//               </tr>
+//             </thead>
+//             <tbody>
+//               {isLoading ? (
+//                 <tr><td colSpan={6} className="p-8 text-center text-slate-500">Memuat data...</td></tr>
+//               ) : filteredAssets.length === 0 ? (
+//                 <tr><td colSpan={6} className="p-8 text-center text-slate-500">Belum ada aset tetap yang didaftarkan.</td></tr>
+//               ) : (
+//                 filteredAssets.map((ast) => {
+//                   const bookValue = ast.purchase_price - ast.accum_depreciation;
+//                   return (
+//                     <tr key={ast.id} className="border-b border-slate-50 hover:bg-slate-50">
+//                       <td className="p-4 text-sm font-bold text-slate-800">{ast.name} <br/><span className="text-xs font-normal text-slate-400">Umur: {ast.useful_life} Bln</span></td>
+//                       <td className="p-4 text-sm text-slate-600">{new Date(ast.purchase_date).toLocaleDateString('id-ID')}</td>
+//                       <td className="p-4 text-sm text-right text-slate-800 font-medium">{formatRupiah(ast.purchase_price)}</td>
+//                       <td className="p-4 text-sm text-right text-red-600 font-medium">{formatRupiah(ast.accum_depreciation)}</td>
+//                       <td className="p-4 text-sm text-right text-emerald-700 font-bold">{formatRupiah(bookValue)}</td>
+//                       <td className="p-4 text-center">
+//                         {ast.status === 'Aktif' ? (
+//                           <button onClick={() => handleDepreciate(ast.id)} className="bg-orange-100 hover:bg-orange-200 text-orange-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 w-full transition-colors">
+//                             <TrendingDown size={14}/> Susutkan
+//                           </button>
+//                         ) : (
+//                           <span className="bg-slate-100 text-slate-500 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 w-full">
+//                             <CheckCircle2 size={14}/> Lunas
+//                           </span>
+//                         )}
+//                       </td>
+//                     </tr>
+//                   )
+//                 })
+//               )}
+//             </tbody>
+//           </table>
+//         </div>
+//       </div>
+
+//       {isModalOpen && (
+//         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+//           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col">
+//             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
+//               <h3 className="text-xl font-bold text-slate-800">Daftarkan Aset Tetap Baru</h3>
+//               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700"><X size={24} /></button>
+//             </div>
+            
+//             <form onSubmit={handleSubmit} className="p-6 space-y-4">
+//               <div>
+//                 <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Aset / Inventaris</label>
+//                 <input type="text" required placeholder="Cth: MacBook Pro M3, Mobil Operasional..." className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500"
+//                   value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} />
+//               </div>
+              
+//               <div className="grid grid-cols-2 gap-4">
+//                 <div>
+//                   <label className="block text-sm font-semibold text-slate-700 mb-1">Tanggal Pembelian</label>
+//                   <input type="date" required className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500"
+//                     value={formData.purchase_date} onChange={(e) => setFormData({...formData, purchase_date: e.target.value})} />
+//                 </div>
+//                 <div>
+//                   <label className="block text-sm font-semibold text-slate-700 mb-1">Umur Ekonomis (Bulan)</label>
+//                   <div className="relative">
+//                     <input type="number" required min="1" placeholder="48" className="w-full pr-14 pl-4 py-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-slate-500"
+//                       value={formData.useful_life} onChange={(e) => setFormData({...formData, useful_life: e.target.value})} />
+//                     <span className="absolute right-4 top-1/2 -translate-y-1/2 font-medium text-slate-400">Bln</span>
+//                   </div>
+//                 </div>
+//               </div>
+
+//               <div>
+//                 <label className="block text-sm font-semibold text-slate-700 mb-1">Harga Beli Aset</label>
+//                 <div className="relative">
+//                   <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">Rp</span>
+//                   <input type="number" required min="1" className="w-full pl-10 pr-4 py-3 border-2 border-slate-300 rounded-lg font-bold text-lg outline-none focus:border-slate-500"
+//                     value={formData.purchase_price} onChange={(e) => setFormData({...formData, purchase_price: e.target.value})} />
+//                 </div>
+//               </div>
+
+//               <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+//                 <div>
+//                   <label className="block text-sm font-bold text-slate-700 mb-1">Akun Aset (Debit)</label>
+//                   <select required className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500"
+//                     value={formData.asset_account} onChange={(e) => setFormData({...formData, asset_account: e.target.value})}>
+//                     <option value="" disabled>-- Pilih Akun 121 --</option>
+//                     {assetAccounts.map(a => <option key={a.code} value={a.code}>[{a.code}] {a.name}</option>)}
+//                   </select>
+//                 </div>
+//                 <div>
+//                   <label className="block text-sm font-bold text-slate-700 mb-1">Bayar Dari (Kredit)</label>
+//                   <select required className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500"
+//                     value={formData.payment_account} onChange={(e) => setFormData({...formData, payment_account: e.target.value})}>
+//                     <option value="" disabled>-- Pilih Kas/Bank --</option>
+//                     {cashAccounts.map(a => <option key={a.code} value={a.code}>[{a.code}] {a.name}</option>)}
+//                   </select>
+//                 </div>
+//               </div>
+
+//               <div className="flex justify-end gap-3 pt-4">
+//                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-bold">Batal</button>
+//                 <button type="submit" disabled={isSaving} className="bg-slate-800 hover:bg-slate-900 disabled:bg-slate-400 text-white px-6 py-2.5 rounded-lg font-bold flex items-center gap-2">
+//                   {isSaving ? <Loader2 size={18} className="animate-spin" /> : "Simpan & Buat Jurnal Pembelian"}
+//                 </button>
+//               </div>
+//             </form>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// }
+
+// src/pages/FixedAssets.tsx
+import { useState, useEffect, useCallback, type FormEvent } from "react";
+import {
+  Briefcase,
+  Printer,
+  Plus,
+  Filter,
+  Search,
+  X,
+  TrendingDown,
+  Lock,
+  CheckCircle,
+  Save,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import Swal from "sweetalert2";
+import { useAuth } from "../../contexts/AuthContext";
+
+type AccountOption = {
+  code: string;
+  name: string;
+  isHeader?: boolean;
+  is_header?: boolean;
+};
+
+type FixedAsset = {
+  id: number;
+  name: string;
+  purchase_date: string;
+  purchase_price: number;
+  useful_life: number;
+  accum_depreciation: number;
+  status: "Aktif" | "Lunas Disusutkan" | "Dijual" | string;
+};
+
+type PaginationMeta = {
+  current_page: number;
+  per_page: number;
+  total: number;
+  last_page: number;
+};
+
+type AuthWithPermissions = {
+  canAction?: (action: "C" | "R" | "U" | "D", moduleName: string) => boolean;
+};
+
+const API_BASE = import.meta.env.VITE_API_URL || "/api";
+
+const formatRp = (v: number) =>
+  `Rp ${Math.round(Number(v || 0)).toLocaleString("id-ID")}`;
+
+const formatRibuanValue = (raw: string | number): string => {
+  const digits = String(raw ?? "").replace(/[^0-9]/g, "");
+  if (!digits) return "";
+  return parseInt(digits, 10).toLocaleString("id-ID");
+};
+
+const parseRibuanValue = (formatted: string): number => {
+  const digits = formatted.replace(/\./g, "").replace(/[^0-9]/g, "");
+  return digits ? Number(digits) : 0;
+};
+
+const formatDateDMY = (dateStr: string): string => {
+  if (!dateStr) return "-";
+  const datePart = dateStr.split("T")[0];
+  const parts = datePart.split("-");
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return new Date(dateStr).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
+
+const escapeHtml = (str: string): string =>
+  String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 
 export default function FixedAssetPage() {
-  const [assets, setAssets] = useState<FixedAsset[]>([]);
-  const [cashAccounts, setCashAccounts] = useState<Account[]>([]);
-  const [assetAccounts, setAssetAccounts] = useState<Account[]>([]);
-  
-  const [isLoading, setIsLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const auth = useAuth() as AuthWithPermissions;
+  const canAction = (action: "C" | "R" | "U" | "D", moduleName: string) =>
+    typeof auth?.canAction === "function"
+      ? auth.canAction(action, moduleName)
+      : true;
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "", purchase_date: new Date().toISOString().split('T')[0], purchase_price: "", useful_life: "", payment_account: "", asset_account: ""
+  const [assets, setAssets] = useState<FixedAsset[]>([]);
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    current_page: 1,
+    per_page: 15,
+    total: 0,
+    last_page: 1,
   });
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const [astRes, accRes] = await Promise.all([
-        api.get('/fixed-assets'),
-        api.get('/accounts')
-      ]);
-      setAssets(astRes.data.data || []);
-      
-      const allAccs = accRes.data.data || [];
-      setCashAccounts(allAccs.filter((a: Account) => a.code.startsWith('111'))); // Kas/Bank
-      setAssetAccounts(allAccs.filter((a: Account) => a.code.startsWith('121'))); // Aset Tetap
-    } catch (error) {
-      console.error("Gagal mengambil data:", error);
-    } finally {
-      setIsLoading(false);
-    }
+  const [banks, setBanks] = useState<AccountOption[]>([]);
+  const [assetAccounts, setAssetAccounts] = useState<AccountOption[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Filter & Pencarian
+  const [statusFilter, setStatusFilter] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [activeSearch, setActiveSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Modal Form Beli Aset
+  const today = new Date().toISOString().split("T")[0];
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formName, setFormName] = useState("");
+  const [formDate, setFormDate] = useState(today);
+  const [formUsefulLife, setFormUsefulLife] = useState("");
+  const [formPrice, setFormPrice] = useState("");
+  const [formAssetAcc, setFormAssetAcc] = useState("");
+  const [formPayAcc, setFormPayAcc] = useState("");
+
+  const authHeaders = useCallback((): HeadersInit => {
+    const token = localStorage.getItem("token");
+    return {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
   }, []);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const fetchAssets = useCallback(
+    async (page = currentPage, status = statusFilter, search = activeSearch) => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams();
+        params.set("page", String(page));
+        params.set("per_page", "15");
+        if (status) params.set("status", status);
+        if (search.trim()) params.set("search", search.trim());
 
-  const handleSubmit = async (e: React.FormEvent) => {
+        const res = await fetch(`${API_BASE}/fixed-assets?${params.toString()}`, {
+          headers: authHeaders(),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          throw new Error(json.error || "Gagal mengambil data aset tetap.");
+        }
+
+        const list: FixedAsset[] = json.data || [];
+        setAssets(list);
+        if (json.pagination) {
+          setPagination(json.pagination);
+        } else {
+          setPagination({
+            current_page: 1,
+            per_page: 15,
+            total: list.length,
+            last_page: 1,
+          });
+        }
+      } catch (err) {
+        Swal.fire({
+          icon: "error",
+          title: "Aksi Gagal!",
+          text:
+            err instanceof Error ? err.message : "Gagal memuat data aset tetap.",
+          confirmButtonColor: "#ef4444",
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [authHeaders, currentPage, statusFilter, activeSearch]
+  );
+
+  const fetchAccounts = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/accounts`, { headers: authHeaders() });
+      const json = await res.json();
+      const nonHeaders: AccountOption[] = (json.data || []).filter(
+        (a: AccountOption) => !a.isHeader && !a.is_header
+      );
+
+      // Sama persis dengan FixedAssetController.php Laravel:
+      // Kas/Bank: awalan 10% atau 11% | Aktiva Tetap: awalan 20%
+      setBanks(
+        nonHeaders.filter(
+          (a) => a.code.startsWith("10") || a.code.startsWith("11")
+        )
+      );
+      setAssetAccounts(nonHeaders.filter((a) => a.code.startsWith("20")));
+    } catch (err) {
+      console.error("Gagal mengambil akun CoA:", err);
+    }
+  }, [authHeaders]);
+
+  useEffect(() => {
+    fetchAccounts();
+  }, [fetchAccounts]);
+
+  useEffect(() => {
+    fetchAssets(currentPage, statusFilter, activeSearch);
+  }, [currentPage, statusFilter, activeSearch, fetchAssets]);
+
+  // --- FILTER & SEARCH HANDLERS ---
+  const handleStatusChange = (nextStatus: string) => {
+    setStatusFilter(nextStatus);
+    setCurrentPage(1);
+  };
+
+  const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
-    try {
-      await api.post('/fixed-assets', {
-        ...formData,
-        purchase_price: Number(formData.purchase_price),
-        useful_life: Number(formData.useful_life)
+    setActiveSearch(searchInput.trim());
+    setCurrentPage(1);
+  };
+
+  const handleResetFilter = () => {
+    setStatusFilter("");
+    setSearchInput("");
+    setActiveSearch("");
+    setCurrentPage(1);
+  };
+
+  // --- MODAL BELI ASET ---
+  const openAssetModal = () => {
+    setFormName("");
+    setFormDate(today);
+    setFormUsefulLife("");
+    setFormPrice("");
+    setFormAssetAcc("");
+    setFormPayAcc("");
+    setIsModalOpen(true);
+  };
+
+  const handleSubmitAsset = async (e: FormEvent) => {
+    e.preventDefault();
+
+    const priceNum = parseRibuanValue(formPrice);
+    const lifeNum = Number(formUsefulLife || 0);
+
+    if (priceNum < 1) {
+      Swal.fire({
+        icon: "warning",
+        title: "Validasi Gagal!",
+        text: "Harga beli aset (DPP) minimal Rp 1.",
+        confirmButtonColor: "#f59e0b",
       });
-      setIsModalOpen(false);
-      setFormData({ name: "", purchase_date: new Date().toISOString().split('T')[0], purchase_price: "", useful_life: "", payment_account: "", asset_account: "" });
-      fetchData();
-    } catch (error: any) {
-      alert(error.response?.data?.error || "Gagal mendaftarkan aset");
-    } finally {
-      setIsSaving(false);
+      return;
     }
-  };
 
-  const handleDepreciate = async (id: number) => {
-    if(!confirm("Proses penyusutan 1 bulan untuk aset ini? Jurnal akan otomatis dibuat.")) return;
+    if (lifeNum < 1) {
+      Swal.fire({
+        icon: "warning",
+        title: "Validasi Gagal!",
+        text: "Umur ekonomis minimal 1 bulan.",
+        confirmButtonColor: "#f59e0b",
+      });
+      return;
+    }
+
+    setSaving(true);
+    Swal.fire({
+      title: "Mencatat Pembelian Aset...",
+      text: "Sistem sedang mendaftarkan aset dan membuat Jurnal Pengeluaran Kas.",
+      allowOutsideClick: false,
+      showConfirmButton: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+
     try {
-      await api.put(`/fixed-assets/${id}/depreciate`);
-      fetchData();
-    } catch (error: any) {
-      alert(error.response?.data?.error || "Gagal memproses penyusutan");
+      const res = await fetch(`${API_BASE}/fixed-assets`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          name: formName.trim(),
+          purchase_date: formDate,
+          purchase_price: priceNum,
+          useful_life: lifeNum,
+          asset_account: formAssetAcc,
+          payment_account: formPayAcc,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal menyimpan aset.");
+      }
+
+      setIsModalOpen(false);
+      setCurrentPage(1);
+      await fetchAssets(1, statusFilter, activeSearch);
+
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil!",
+        text: json.message || "Aset berhasil didaftarkan dan dibayar!",
+        timer: 3500,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        position: "center",
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Aksi Gagal!",
+        text: err instanceof Error ? err.message : "Gagal menyimpan aset.",
+        timer: 5000,
+        timerProgressBar: true,
+        showConfirmButton: true,
+        confirmButtonColor: "#ef4444",
+      });
+    } finally {
+      setSaving(false);
     }
   };
 
-  const filteredAssets = assets.filter(a => a.name.toLowerCase().includes(searchTerm.toLowerCase()));
+  // --- PROSES PENYUSUTAN 1 BULAN ---
+  const handleDepreciate = async (ast: FixedAsset) => {
+    const confirm = await Swal.fire({
+      title: "Susutkan Aset?",
+      html: `Proses penyusutan 1 bulan untuk <b>"${escapeHtml(
+        ast.name
+      )}"</b> akan dijalankan.<br><br><span class="text-sm text-slate-500 font-medium">Sistem akan secara otomatis menghitung nilai depresiasi (Garis Lurus) dan mencetak Jurnal Biaya Penyusutan ke Buku Besar.</span>`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#ea580c",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Ya, Susutkan Sekarang",
+      cancelButtonText: "Batal",
+      reverseButtons: true,
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    Swal.fire({
+      title: "Memproses Jurnal...",
+      text: "Menghitung penyusutan dan mencatat ke Buku Besar.",
+      allowOutsideClick: false,
+      showConfirmButton: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+
+    try {
+      const res = await fetch(`${API_BASE}/fixed-assets/${ast.id}/depreciate`, {
+        method: "PUT",
+        headers: authHeaders(),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal memproses penyusutan.");
+      }
+
+      await fetchAssets(currentPage, statusFilter, activeSearch);
+
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil!",
+        text: json.message || "Penyusutan 1 bulan berhasil diproses!",
+        timer: 3500,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        position: "center",
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Aksi Gagal!",
+        text: err instanceof Error ? err.message : "Gagal memproses penyusutan.",
+        timer: 5000,
+        timerProgressBar: true,
+        showConfirmButton: true,
+        confirmButtonColor: "#ef4444",
+      });
+    }
+  };
+
+  // --- EKSPOR EXCEL (.xls) & CETAK PDF (MENARIK SELURUH DATA SESUAI FILTER) ---
+  const handleExport = async (
+    type: "internal" | "pajak",
+    format: "csv" | "pdf"
+  ) => {
+    try {
+      const params = new URLSearchParams();
+      params.set("all", "true");
+      if (statusFilter) params.set("status", statusFilter);
+      if (activeSearch) params.set("search", activeSearch);
+
+      const res = await fetch(`${API_BASE}/fixed-assets?${params.toString()}`, {
+        headers: authHeaders(),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal mengambil data untuk ekspor.");
+      }
+
+      const exportAssets: FixedAsset[] = json.data || [];
+
+      let reportName =
+        type === "pajak"
+          ? "DAFTAR ASET TETAP & PENYUSUTAN (PAJAK)"
+          : "DAFTAR ASET TETAP & PENYUSUTAN (INTERNAL)";
+      if (statusFilter) {
+        reportName += ` - ${statusFilter.toUpperCase()}`;
+      }
+
+      let totalBeli = 0;
+      let totalSusut = 0;
+      let totalBuku = 0;
+
+      const rowsHtml = exportAssets
+        .map((ast, index) => {
+          const price = Number(ast.purchase_price || 0);
+          const accum = Number(ast.accum_depreciation || 0);
+          const bookValue = price - accum;
+
+          totalBeli += price;
+          totalSusut += accum;
+          totalBuku += bookValue;
+
+          const pad = format === "csv" ? "8px" : "6px";
+          return `<tr>
+            <td class="center" style="padding:${pad};text-align:center;">${index + 1}</td>
+            <td style="padding:${pad};font-weight:bold;">${escapeHtml(ast.name)}</td>
+            <td class="center" style="padding:${pad};text-align:center;">${formatDateDMY(
+            ast.purchase_date
+          )}</td>
+            <td class="center" style="padding:${pad};text-align:center;">${ast.useful_life}</td>
+            <td class="right" style="padding:${pad};text-align:right;">${formatRp(price)}</td>
+            <td class="right red" style="padding:${pad};text-align:right;color:#dc2626;">${formatRp(
+            accum
+          )}</td>
+            <td class="right green" style="padding:${pad};text-align:right;font-weight:bold;color:#047857;">${formatRp(
+            bookValue
+          )}</td>
+          </tr>`;
+        })
+        .join("");
+
+      if (format === "csv") {
+        // HTML-to-Excel Spoofing sama persis dengan FixedAssetController::export()
+        const excelHtml = `<html xmlns:x="urn:schemas-microsoft-com:office:excel">
+<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head>
+<body>
+  <table border="0" style="font-family: Arial, sans-serif;">
+    <tr><th colspan="7" style="font-size:16px;font-weight:bold;text-align:center;">PT. MEKATATA PERKASA MAKMUR</th></tr>
+    <tr><th colspan="7" style="font-size:14px;font-weight:bold;text-align:center;">${escapeHtml(
+          reportName
+        )}</th></tr>
+    <tr><td colspan="7"></td></tr>
+  </table>
+  <table border="1" style="font-family: Arial, sans-serif; font-size: 12px; border-collapse: collapse;">
+    <thead style="background-color: #e2e8f0;">
+      <tr>
+        <th style="padding:8px;text-align:center;width:50px;">No.</th>
+        <th style="padding:8px;text-align:center;width:250px;">Nama Aset / Inventaris</th>
+        <th style="padding:8px;text-align:center;width:120px;">Tgl Beli</th>
+        <th style="padding:8px;text-align:center;width:100px;">Umur (Bln)</th>
+        <th style="padding:8px;text-align:center;width:150px;">Harga Beli Awal</th>
+        <th style="padding:8px;text-align:center;width:150px;">Akumulasi Susut</th>
+        <th style="padding:8px;text-align:center;width:150px;">Nilai Buku (Sisa)</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${
+        rowsHtml ||
+        '<tr><td colspan="7" style="padding:8px;text-align:center;">Tidak ada data aset tetap ditemukan.</td></tr>'
+      }
+      <tr style="background-color:#f8fafc;font-weight:bold;">
+        <td colspan="4" style="padding:8px;text-align:right;">TOTAL KESELURUHAN</td>
+        <td style="padding:8px;text-align:right;">${formatRp(totalBeli)}</td>
+        <td style="padding:8px;text-align:right;color:#dc2626;">${formatRp(totalSusut)}</td>
+        <td style="padding:8px;text-align:right;color:#047857;">${formatRp(totalBuku)}</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+        const blob = new Blob([excelHtml], {
+          type: "application/vnd.ms-excel;charset=utf-8;",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `AsetTetap_${type}.xls`;
+        a.click();
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      // Format Print PDF (sama persis dengan fixed_assets/export_print.blade.php)
+      const printHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cetak Daftar Aset Tetap</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; font-size: 12px; color: #000; background: #fff; }
+    .header { text-align: center; margin-bottom: 25px; }
+    .title { font-size: 18px; font-weight: bold; }
+    .subtitle { font-size: 14px; font-weight: bold; margin-top: 5px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #333; padding: 6px; }
+    th { background-color: #f1f5f9; text-align: center; font-weight: bold; }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .red { color: #dc2626; }
+    .green { color: #047857; }
+    .grand-total { background-color: #f8fafc; font-weight: bold; }
+    @media print { .no-print { display: none; } }
+  </style>
+</head>
+<body onload="window.print()">
+  <button class="no-print" onclick="window.print()" style="padding:10px;margin-bottom:20px;cursor:pointer;">🖨️ Cetak Dokumen</button>
+  <div class="header">
+    <div class="title">PT. MEKATATA PERKASA MAKMUR</div>
+    <div class="subtitle">${escapeHtml(reportName)}</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:40px;">No.</th>
+        <th>Nama Aset / Inventaris</th>
+        <th style="width:90px;">Tgl Beli</th>
+        <th style="width:70px;">Umur (Bln)</th>
+        <th style="width:120px;">Harga Beli Awal</th>
+        <th style="width:120px;">Akumulasi Susut</th>
+        <th style="width:120px;">Nilai Buku (Sisa)</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${
+        rowsHtml ||
+        '<tr><td colspan="7" class="center">Tidak ada data aset tetap ditemukan.</td></tr>'
+      }
+    </tbody>
+    <tfoot>
+      <tr class="grand-total">
+        <td colspan="4" class="right">TOTAL KESELURUHAN</td>
+        <td class="right">${formatRp(totalBeli)}</td>
+        <td class="right red">${formatRp(totalSusut)}</td>
+        <td class="right green">${formatRp(totalBuku)}</td>
+      </tr>
+    </tfoot>
+  </table>
+</body>
+</html>`;
+
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.open();
+        win.document.write(printHtml);
+        win.document.close();
+      }
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Ekspor Gagal!",
+        text: err instanceof Error ? err.message : "Gagal mengekspor data aset.",
+        confirmButtonColor: "#ef4444",
+      });
+    }
+  };
+
+  const startItem =
+    pagination.total === 0
+      ? 0
+      : (pagination.current_page - 1) * pagination.per_page + 1;
+  const endItem = Math.min(
+    pagination.current_page * pagination.per_page,
+    pagination.total
+  );
 
   return (
-    <div className="space-y-6 pb-10">
-      <div className="flex justify-between items-center gap-4">
+    <div className="space-y-6 pb-10 relative text-slate-800">
+      {/* HEADER */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
-            <Briefcase className="text-slate-700" size={28} /> Aset Tetap (Fixed Assets)
+            <Briefcase className="text-slate-700 w-7 h-7" /> Aset Tetap (Fixed
+            Assets)
           </h1>
-          <p className="text-slate-500 mt-1">Kelola pembelian inventaris perusahaan dan jurnal penyusutan otomatis</p>
+          <p className="text-slate-500 mt-1">
+            Kelola pembelian inventaris perusahaan dan jurnal penyusutan otomatis
+          </p>
         </div>
-        <button 
-          onClick={() => setIsModalOpen(true)}
-          className="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm flex items-center gap-2"
-        >
-          <Plus size={18} /> Beli Aset Baru
-        </button>
+
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          {/* Dropdown Ekspor */}
+          <div className="relative group z-20">
+            <button
+              type="button"
+              className="bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 px-4 py-2.5 rounded-lg font-bold text-sm shadow-sm transition-colors flex items-center gap-2"
+            >
+              <Printer className="w-4 h-4" /> Ekspor Data
+            </button>
+            <div className="absolute right-0 mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all overflow-hidden">
+              <div className="px-3 py-2 bg-slate-50 border-b font-bold text-xs text-slate-400 uppercase">
+                Lap. Internal (Asli)
+              </div>
+              <button
+                type="button"
+                onClick={() => handleExport("internal", "csv")}
+                className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 font-semibold text-slate-700 transition-colors"
+              >
+                Unduh Excel (XLS)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExport("internal", "pdf")}
+                className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 font-semibold text-slate-700 border-b transition-colors"
+              >
+                Cetak PDF / Layar
+              </button>
+
+              <div className="px-3 py-2 bg-purple-50 border-b font-bold text-xs text-purple-500 uppercase">
+                Lap. Pajak (Tax)
+              </div>
+              <button
+                type="button"
+                onClick={() => handleExport("pajak", "csv")}
+                className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 font-semibold text-slate-700 transition-colors"
+              >
+                Unduh Excel (XLS)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExport("pajak", "pdf")}
+                className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 font-semibold text-slate-700 transition-colors"
+              >
+                Cetak PDF / Layar
+              </button>
+            </div>
+          </div>
+
+          {canAction("C", "Aset Tetap") && (
+            <button
+              type="button"
+              onClick={openAssetModal}
+              className="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-lg font-medium text-sm transition-colors shadow-sm flex items-center gap-2 w-full sm:w-auto justify-center"
+            >
+              <Plus className="w-4 h-4" /> Beli Aset Baru
+            </button>
+          )}
+        </div>
       </div>
 
+      {/* TABEL DAFTAR ASET */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        {/* BAR FILTER & PENCARIAN */}
         <div className="p-4 border-b border-slate-200 bg-slate-50">
-          <div className="relative w-full sm:w-80">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input 
-              type="text" placeholder="Cari nama aset..." 
-              className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-slate-500"
-              value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full"
+          >
+            <div className="flex items-center gap-2">
+              <Filter className="w-4 h-4 text-slate-400" />
+              <select
+                value={statusFilter}
+                onChange={(e) => handleStatusChange(e.target.value)}
+                className="border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500 text-slate-700 font-medium"
+              >
+                <option value="">Semua Status</option>
+                <option value="Aktif">Aktif</option>
+                <option value="Lunas Disusutkan">Lunas Disusutkan</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-72">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <Search className="w-4 h-4" />
+                </div>
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Cari nama aset..."
+                  className="w-full pl-9 pr-3 py-2 border border-slate-300 bg-white text-slate-700 rounded-lg text-sm outline-none focus:ring-2 focus:ring-slate-500"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm"
+              >
+                Cari
+              </button>
+
+              {(activeSearch || statusFilter) && (
+                <button
+                  type="button"
+                  onClick={handleResetFilter}
+                  title="Reset Filter"
+                  className="px-3 py-2 text-slate-500 hover:bg-slate-200 rounded-lg text-sm font-semibold transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </form>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[900px]">
             <thead className="bg-white border-b border-slate-200">
               <tr>
-                <th className="p-4 text-sm font-semibold text-slate-600">Nama Aset</th>
-                <th className="p-4 text-sm font-semibold text-slate-600">Tgl Beli</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-right">Harga Beli</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-right">Akumulasi Susut</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-right">Nilai Buku</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-center">Aksi</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">
+                  Nama Aset
+                </th>
+                <th className="p-4 text-sm font-semibold text-slate-600">
+                  Tgl Beli
+                </th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-right">
+                  Harga Beli
+                </th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-right">
+                  Akumulasi Susut
+                </th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-right">
+                  Nilai Buku
+                </th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-center w-44">
+                  Aksi
+                </th>
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr><td colSpan={6} className="p-8 text-center text-slate-500">Memuat data...</td></tr>
-              ) : filteredAssets.length === 0 ? (
-                <tr><td colSpan={6} className="p-8 text-center text-slate-500">Belum ada aset tetap yang didaftarkan.</td></tr>
-              ) : (
-                filteredAssets.map((ast) => {
-                  const bookValue = ast.purchase_price - ast.accum_depreciation;
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="p-10 text-center text-slate-500 animate-pulse"
+                  >
+                    Memuat data aset tetap...
+                  </td>
+                </tr>
+              ) : assets.length > 0 ? (
+                assets.map((ast) => {
+                  const bookValue =
+                    Number(ast.purchase_price || 0) -
+                    Number(ast.accum_depreciation || 0);
+
                   return (
-                    <tr key={ast.id} className="border-b border-slate-50 hover:bg-slate-50">
-                      <td className="p-4 text-sm font-bold text-slate-800">{ast.name} <br/><span className="text-xs font-normal text-slate-400">Umur: {ast.useful_life} Bln</span></td>
-                      <td className="p-4 text-sm text-slate-600">{new Date(ast.purchase_date).toLocaleDateString('id-ID')}</td>
-                      <td className="p-4 text-sm text-right text-slate-800 font-medium">{formatRupiah(ast.purchase_price)}</td>
-                      <td className="p-4 text-sm text-right text-red-600 font-medium">{formatRupiah(ast.accum_depreciation)}</td>
-                      <td className="p-4 text-sm text-right text-emerald-700 font-bold">{formatRupiah(bookValue)}</td>
+                    <tr
+                      key={ast.id}
+                      className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
+                    >
+                      <td className="p-4 text-sm font-bold text-slate-800">
+                        {ast.name}
+                        <br />
+                        <span className="text-xs font-normal text-slate-400">
+                          Umur: {ast.useful_life} Bln
+                        </span>
+                      </td>
+                      <td className="p-4 text-sm text-slate-600 whitespace-nowrap">
+                        {formatDateDMY(ast.purchase_date)}
+                      </td>
+                      <td className="p-4 text-sm text-right text-slate-800 font-medium whitespace-nowrap">
+                        {formatRp(ast.purchase_price)}
+                      </td>
+                      <td className="p-4 text-sm text-right text-red-600 font-medium whitespace-nowrap">
+                        {formatRp(ast.accum_depreciation)}
+                      </td>
+                      <td className="p-4 text-sm text-right text-emerald-700 font-bold whitespace-nowrap">
+                        {formatRp(bookValue)}
+                      </td>
                       <td className="p-4 text-center">
-                        {ast.status === 'Aktif' ? (
-                          <button onClick={() => handleDepreciate(ast.id)} className="bg-orange-100 hover:bg-orange-200 text-orange-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 w-full transition-colors">
-                            <TrendingDown size={14}/> Susutkan
-                          </button>
+                        {ast.status === "Aktif" ? (
+                          canAction("U", "Aset Tetap") ? (
+                            <button
+                              type="button"
+                              onClick={() => handleDepreciate(ast)}
+                              className="bg-orange-100 hover:bg-orange-200 text-orange-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 w-full transition-colors shadow-sm"
+                            >
+                              <TrendingDown className="w-3.5 h-3.5" /> Susutkan
+                            </button>
+                          ) : (
+                            <span
+                              className="bg-slate-100 text-slate-400 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 w-full cursor-not-allowed"
+                              title="Anda tidak memiliki hak akses (Update) untuk menyusutkan aset"
+                            >
+                              <Lock className="w-3.5 h-3.5" /> Terkunci
+                            </span>
+                          )
                         ) : (
-                          <span className="bg-slate-100 text-slate-500 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 w-full">
-                            <CheckCircle2 size={14}/> Lunas
+                          <span className="bg-slate-100 text-slate-500 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 w-full border border-slate-200">
+                            <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />{" "}
+                            Lunas Disusutkan
                           </span>
                         )}
                       </td>
                     </tr>
-                  )
+                  );
                 })
+              ) : (
+                <tr>
+                  <td colSpan={6} className="p-10 text-center text-slate-500">
+                    Belum ada aset tetap yang didaftarkan.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
+
+        {/* PAGINATION */}
+        {pagination.last_page > 1 && (
+          <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
+            <p className="text-slate-600">
+              Menampilkan <b>{startItem}</b> – <b>{endItem}</b> dari{" "}
+              <b>{pagination.total}</b> aset
+            </p>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={pagination.current_page <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 font-medium"
+              >
+                <ChevronLeft className="w-4 h-4" /> Prev
+              </button>
+              <span className="px-3 py-1.5 text-slate-700 font-semibold">
+                Hal {pagination.current_page} / {pagination.last_page}
+              </span>
+              <button
+                type="button"
+                disabled={pagination.current_page >= pagination.last_page}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(pagination.last_page, p + 1))
+                }
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 font-medium"
+              >
+                Next <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
+      {/* MODAL FORM BELI ASET */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col">
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+          onClick={() => setIsModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col border-t-4 border-slate-800"
+          >
             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
-              <h3 className="text-xl font-bold text-slate-800">Daftarkan Aset Tetap Baru</h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700"><X size={24} /></button>
+              <h3 className="text-xl font-bold text-slate-800">
+                Daftarkan Aset Tetap Baru
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="text-slate-400 hover:text-red-500 bg-white rounded-full p-1 shadow-sm transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+
+            <form onSubmit={handleSubmitAsset} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Aset / Inventaris</label>
-                <input type="text" required placeholder="Cth: MacBook Pro M3, Mobil Operasional..." className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500"
-                  value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} />
+                <label className="block text-sm font-semibold text-slate-700 mb-1">
+                  Nama Aset / Inventaris
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={100}
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  placeholder="Cth: MacBook Pro M3, Mobil Operasional..."
+                  className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500 font-medium"
+                />
               </div>
-              
-              <div className="grid grid-cols-2 gap-4">
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Tanggal Pembelian</label>
-                  <input type="date" required className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500"
-                    value={formData.purchase_date} onChange={(e) => setFormData({...formData, purchase_date: e.target.value})} />
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    Tanggal Pembelian
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={formDate}
+                    onChange={(e) => setFormDate(e.target.value)}
+                    className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500 font-medium"
+                  />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Umur Ekonomis (Bulan)</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    Umur Ekonomis (Bulan)
+                  </label>
                   <div className="relative">
-                    <input type="number" required min="1" placeholder="48" className="w-full pr-14 pl-4 py-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-slate-500"
-                      value={formData.useful_life} onChange={(e) => setFormData({...formData, useful_life: e.target.value})} />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 font-medium text-slate-400">Bln</span>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      value={formUsefulLife}
+                      onChange={(e) => setFormUsefulLife(e.target.value)}
+                      placeholder="48"
+                      className="w-full pr-14 pl-4 py-2.5 border border-slate-300 bg-white text-slate-800 rounded-lg outline-none focus:ring-2 focus:ring-slate-500 font-bold text-center"
+                    />
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 font-bold text-slate-400">
+                      Bln
+                    </span>
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Harga Beli Aset</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">
+                  Harga Beli Aset (DPP)
+                </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">Rp</span>
-                  <input type="number" required min="1" className="w-full pl-10 pr-4 py-3 border-2 border-slate-300 rounded-lg font-bold text-lg outline-none focus:border-slate-500"
-                    value={formData.purchase_price} onChange={(e) => setFormData({...formData, purchase_price: e.target.value})} />
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">
+                    Rp
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={formPrice}
+                    onChange={(e) =>
+                      setFormPrice(formatRibuanValue(e.target.value))
+                    }
+                    placeholder="0"
+                    className="w-full pl-10 pr-4 py-3 border-2 border-slate-300 bg-white text-slate-800 rounded-lg font-black text-lg outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-400"
+                  />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1">Akun Aset (Debit)</label>
-                  <select required className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500"
-                    value={formData.asset_account} onChange={(e) => setFormData({...formData, asset_account: e.target.value})}>
-                    <option value="" disabled>-- Pilih Akun 121 --</option>
-                    {assetAccounts.map(a => <option key={a.code} value={a.code}>[{a.code}] {a.name}</option>)}
+                  <label className="block text-sm font-bold text-slate-700 mb-1">
+                    Akun Aset (Debit)
+                  </label>
+                  <select
+                    required
+                    value={formAssetAcc}
+                    onChange={(e) => setFormAssetAcc(e.target.value)}
+                    className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500 font-semibold"
+                  >
+                    <option value="" disabled>
+                      -- Pilih Akun Aset (20x) --
+                    </option>
+                    {assetAccounts.map((a) => (
+                      <option key={a.code} value={a.code}>
+                        [{a.code}] {a.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
+
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1">Bayar Dari (Kredit)</label>
-                  <select required className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500"
-                    value={formData.payment_account} onChange={(e) => setFormData({...formData, payment_account: e.target.value})}>
-                    <option value="" disabled>-- Pilih Kas/Bank --</option>
-                    {cashAccounts.map(a => <option key={a.code} value={a.code}>[{a.code}] {a.name}</option>)}
+                  <label className="block text-sm font-bold text-slate-700 mb-1">
+                    Bayar Dari (Kredit)
+                  </label>
+                  <select
+                    required
+                    value={formPayAcc}
+                    onChange={(e) => setFormPayAcc(e.target.value)}
+                    className="w-full border border-slate-300 bg-white text-slate-800 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-slate-500 font-semibold"
+                  >
+                    <option value="" disabled>
+                      -- Pilih Kas/Bank --
+                    </option>
+                    {banks.map((a) => (
+                      <option key={a.code} value={a.code}>
+                        [{a.code}] {a.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-bold">Batal</button>
-                <button type="submit" disabled={isSaving} className="bg-slate-800 hover:bg-slate-900 disabled:bg-slate-400 text-white px-6 py-2.5 rounded-lg font-bold flex items-center gap-2">
-                  {isSaving ? <Loader2 size={18} className="animate-spin" /> : "Simpan & Buat Jurnal Pembelian"}
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-100 rounded-lg text-sm transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="bg-slate-800 hover:bg-slate-900 disabled:opacity-60 text-white px-6 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 shadow-md transition-colors"
+                >
+                  <Save className="w-4 h-4" />{" "}
+                  {saving ? "Menyimpan..." : "Simpan & Buat Jurnal Pembelian"}
                 </button>
               </div>
             </form>
