@@ -315,6 +315,611 @@
 //   );
 // }
 
+// // src/pages/PurchaseOrderPage.tsx
+// import { useEffect, useState, useCallback, type FormEvent } from "react";
+// import {
+//   ShoppingCart,
+//   Plus,
+//   Eye,
+//   CheckCircle,
+//   XCircle,
+//   ArrowRightCircle,
+//   Trash2,
+//   X,
+//   Check,
+//   Clock,
+//   FileText,
+//   CornerUpRight,
+// } from "lucide-react";
+
+// type Contact = { id: number; name: string; type?: string };
+// type Product = { sku: string; name: string; buy_price: number; stock: number };
+// type PurchaseItem = {
+//   id: number;
+//   product_sku: string;
+//   quantity: number;
+//   price: number;
+//   tax_rate: number;
+//   sub_total: number;
+//   product?: Product;
+// };
+// type Purchase = {
+//   id: number;
+//   date: string;
+//   due_date: string;
+//   reference_no: string;
+//   status: string;
+//   total: number;
+//   total_tax: number;
+//   notes: string;
+//   contact?: Contact;
+//   items?: PurchaseItem[];
+// };
+// type RowForm = {
+//   product_sku: string;
+//   quantity: number;
+//   price: number;
+//   tax_rate: number;
+// };
+
+// const API_BASE = import.meta.env.VITE_API_URL || "/api";
+// const formatRp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
+// const formatDate = (s: string) => {
+//   const d = new Date(s);
+//   return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString("id-ID");
+// };
+
+// export default function PurchaseOrderPage() {
+//   const [purchases, setPurchases] = useState<Purchase[]>([]);
+//   const [nextDocNumber, setNextDocNumber] = useState("");
+//   const [suppliers, setSuppliers] = useState<Contact[]>([]);
+//   const [products, setProducts] = useState<Product[]>([]);
+//   const [loading, setLoading] = useState(true);
+
+//   const [detailPo, setDetailPo] = useState<Purchase | null>(null);
+//   const [showPoModal, setShowPoModal] = useState(false);
+
+//   const today = new Date().toISOString().split("T")[0];
+//   const [contactId, setContactId] = useState("");
+//   const [date, setDate] = useState(today);
+//   const [dueDate, setDueDate] = useState(today);
+//   const [rows, setRows] = useState<RowForm[]>([
+//     { product_sku: "", quantity: 1, price: 0, tax_rate: 12 },
+//   ]);
+//   const [submitting, setSubmitting] = useState(false);
+
+//   const authHeaders = (): HeadersInit => {
+//     const token = localStorage.getItem("token");
+//     return {
+//       Accept: "application/json",
+//       "Content-Type": "application/json",
+//       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+//     };
+//   };
+
+//   const fetchAll = useCallback(async () => {
+//     setLoading(true);
+//     try {
+//       const [pRes, cRes, prodRes] = await Promise.all([
+//         fetch(`${API_BASE}/purchases`, { headers: authHeaders() }),
+//         fetch(`${API_BASE}/contacts`, { headers: authHeaders() }),
+//         fetch(`${API_BASE}/products`, { headers: authHeaders() }),
+//       ]);
+//       const pJson = await pRes.json();
+//       const cJson = await cRes.json();
+//       const prodJson = await prodRes.json();
+
+//       setPurchases(pJson.data || []);
+//       setNextDocNumber(pJson.nextDocNumber || "");
+//       const allContacts: Contact[] = cJson.data || [];
+//       setSuppliers(allContacts.filter((c) => !c.type || c.type === "Supplier"));
+//       setProducts(prodJson.data || []);
+//     } finally {
+//       setLoading(false);
+//     }
+//   }, []);
+
+//   useEffect(() => {
+//     fetchAll();
+//   }, [fetchAll]);
+
+//   const updateRow = (idx: number, patch: Partial<RowForm>) => {
+//     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+//   };
+
+//   const calcRowSub = (r: RowForm) => {
+//     const dpp = r.quantity * r.price;
+//     return dpp + dpp * (r.tax_rate / 100);
+//   };
+
+//   const grandTotal = rows.reduce((sum, r) => sum + calcRowSub(r), 0);
+
+//   const handleSavePurchase = async (e: FormEvent, action: "po" | "quotation") => {
+//     e.preventDefault();
+//     if (!contactId || rows.some((r) => !r.product_sku)) {
+//       alert("Lengkapi supplier dan produk terlebih dahulu.");
+//       return;
+//     }
+
+//     setSubmitting(true);
+//     try {
+//       const res = await fetch(`${API_BASE}/purchases`, {
+//         method: "POST",
+//         headers: authHeaders(),
+//         body: JSON.stringify({
+//           date,
+//           due_date: dueDate,
+//           contact_id: Number(contactId),
+//           action,
+//           items: rows,
+//         }),
+//       });
+//       const json = await res.json();
+//       if (!res.ok) throw new Error(json.error || "Gagal menyimpan PO");
+//       alert(json.message);
+//       setShowPoModal(false);
+//       setContactId("");
+//       setRows([{ product_sku: "", quantity: 1, price: 0, tax_rate: 12 }]);
+//       await fetchAll();
+//     } catch (err) {
+//       alert(err instanceof Error ? err.message : "Terjadi kesalahan");
+//     } finally {
+//       setSubmitting(false);
+//     }
+//   };
+
+//   const handleAction = async (
+//     id: number,
+//     endpoint: "convert" | "approve" | "reject",
+//     confirmMsg: string
+//   ) => {
+//     if (!window.confirm(confirmMsg)) return;
+//     const res = await fetch(`${API_BASE}/purchases/${id}/${endpoint}`, {
+//       method: "POST",
+//       headers: authHeaders(),
+//     });
+//     const json = await res.json();
+//     if (!res.ok) return alert(json.error || "Gagal memproses aksi");
+//     alert(json.message);
+//     await fetchAll();
+//   };
+
+//   return (
+//     <div className="space-y-6 pb-10 text-slate-800">
+//       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+//         <div>
+//           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
+//             <ShoppingCart className="text-orange-500 w-7 h-7" /> Pesanan Pembelian (PO)
+//           </h1>
+//           <p className="text-slate-500 mt-1">
+//             Buat dokumen pemesanan barang ke Pemasok/Supplier
+//           </p>
+//         </div>
+
+//         <button
+//           type="button"
+//           onClick={() => setShowPoModal(true)}
+//           className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-lg font-bold text-sm shadow-sm transition-colors flex items-center justify-center gap-2"
+//         >
+//           <Plus className="w-4 h-4" /> Buat PO Baru
+//         </button>
+//       </div>
+
+//       {/* TABEL PO */}
+//       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+//         <div className="overflow-x-auto">
+//           <table className="w-full text-left border-collapse min-w-[900px]">
+//             <thead className="bg-slate-50 border-b border-slate-200">
+//               <tr>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Tanggal</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">No. Referensi</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Supplier</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Jatuh Tempo</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-right">Total Transaksi</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-center">Status</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-center">Aksi</th>
+//               </tr>
+//             </thead>
+//             <tbody>
+//               {loading ? (
+//                 <tr>
+//                   <td colSpan={7} className="p-10 text-center text-slate-500 animate-pulse">
+//                     Memuat data pesanan pembelian...
+//                   </td>
+//                 </tr>
+//               ) : purchases.length > 0 ? (
+//                 purchases.map((po) => (
+//                   <tr key={po.id} className="border-b border-slate-100 hover:bg-slate-50">
+//                     <td className="p-4 text-sm text-slate-700">{formatDate(po.date)}</td>
+//                     <td className="p-4 text-sm font-bold text-slate-800">{po.reference_no || "-"}</td>
+//                     <td className="p-4 text-sm font-medium text-blue-700">{po.contact?.name || "-"}</td>
+//                     <td className="p-4 text-sm">
+//                       <span className="px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium border border-slate-200">
+//                         {po.due_date ? formatDate(po.due_date) : "-"}
+//                       </span>
+//                     </td>
+//                     <td className="p-4 text-sm font-bold text-slate-800 text-right">
+//                       {formatRp(po.total)}
+//                     </td>
+//                     <td className="p-4 text-center">
+//                       {po.status === "Penawaran" ? (
+//                         <span className="px-3 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-xs font-bold inline-flex items-center gap-1">
+//                           <FileText className="w-3 h-3" /> Draf RFQ
+//                         </span>
+//                       ) : po.status === "Menunggu Persetujuan" ? (
+//                         <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
+//                           <Clock className="w-3 h-3" /> Menunggu
+//                         </span>
+//                       ) : po.status === "Pesanan" ? (
+//                         <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
+//                           <Check className="w-3 h-3" /> Disetujui
+//                         </span>
+//                       ) : po.status === "Ditolak" ? (
+//                         <span className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold line-through">
+//                           Ditolak
+//                         </span>
+//                       ) : po.status === "Diretur" ? (
+//                         <span className="px-3 py-1 bg-rose-100 text-rose-800 rounded-full text-xs font-bold inline-flex items-center gap-1">
+//                           <CornerUpRight className="w-3 h-3" /> Diretur
+//                         </span>
+//                       ) : (
+//                         <span className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
+//                           {po.status}
+//                         </span>
+//                       )}
+//                     </td>
+//                     <td className="p-4 text-center">
+//                       <div className="flex justify-center items-center gap-2">
+//                         <button
+//                           type="button"
+//                           onClick={() => setDetailPo(po)}
+//                           title="Lihat Detail Barang"
+//                           className="text-blue-600 hover:bg-blue-50 p-2 rounded-lg"
+//                         >
+//                           <Eye className="w-4 h-4" />
+//                         </button>
+
+//                         {po.status === "Penawaran" && (
+//                           <button
+//                             type="button"
+//                             onClick={() =>
+//                               handleAction(
+//                                 po.id,
+//                                 "convert",
+//                                 "Konversi draf RFQ ini menjadi Pesanan Pembelian (PO) resmi?"
+//                               )
+//                             }
+//                             title="Konversi ke PO"
+//                             className="text-orange-600 hover:bg-orange-50 p-2 rounded-lg"
+//                           >
+//                             <ArrowRightCircle className="w-4 h-4" />
+//                           </button>
+//                         )}
+
+//                         {po.status === "Menunggu Persetujuan" && (
+//                           <>
+//                             <button
+//                               type="button"
+//                               onClick={() =>
+//                                 handleAction(po.id, "approve", "Setujui Pesanan Pembelian (PO) ini?")
+//                               }
+//                               title="Setujui PO"
+//                               className="text-emerald-600 hover:bg-emerald-50 p-2 rounded-lg"
+//                             >
+//                               <CheckCircle className="w-4 h-4" />
+//                             </button>
+//                             <button
+//                               type="button"
+//                               onClick={() =>
+//                                 handleAction(po.id, "reject", "Tolak Pesanan Pembelian (PO) ini?")
+//                               }
+//                               title="Tolak PO"
+//                               className="text-red-500 hover:bg-red-50 p-2 rounded-lg"
+//                             >
+//                               <XCircle className="w-4 h-4" />
+//                             </button>
+//                           </>
+//                         )}
+//                       </div>
+//                     </td>
+//                   </tr>
+//                 ))
+//               ) : (
+//                 <tr>
+//                   <td colSpan={7} className="p-10 text-center text-slate-500">
+//                     Belum ada pesanan pembelian.
+//                   </td>
+//                 </tr>
+//               )}
+//             </tbody>
+//           </table>
+//         </div>
+//       </div>
+
+//       {/* MODAL DETAIL */}
+//       {detailPo && (
+//         <div
+//           className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+//           onClick={() => setDetailPo(null)}
+//         >
+//           <div
+//             onClick={(e) => e.stopPropagation()}
+//             className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh] border-t-4 border-orange-500"
+//           >
+//             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
+//               <h3 className="text-xl font-bold text-slate-800">
+//                 Rincian Dokumen: {detailPo.reference_no || `#${detailPo.id}`}
+//               </h3>
+//               <button type="button" onClick={() => setDetailPo(null)} className="text-slate-400 hover:text-red-500">
+//                 <X className="w-5 h-5" />
+//               </button>
+//             </div>
+//             <div className="p-6 overflow-y-auto">
+//               <div className="grid grid-cols-2 gap-4 mb-6">
+//                 <div>
+//                   <p className="text-xs text-slate-500 font-semibold mb-1">Supplier / Pemasok</p>
+//                   <p className="font-bold text-slate-800 text-lg">{detailPo.contact?.name || "-"}</p>
+//                 </div>
+//                 <div className="text-right">
+//                   <p className="text-xs text-slate-500 font-semibold mb-1">Tanggal Terbit</p>
+//                   <p className="font-bold text-slate-800 text-lg">{formatDate(detailPo.date)}</p>
+//                 </div>
+//               </div>
+//               <div className="overflow-x-auto border border-slate-300 rounded-lg">
+//                 <table className="w-full text-left border-collapse">
+//                   <thead className="bg-slate-100 text-slate-700">
+//                     <tr>
+//                       <th className="p-3 border-b text-sm font-semibold">Produk</th>
+//                       <th className="p-3 border-b text-sm font-semibold text-center">Qty</th>
+//                       <th className="p-3 border-b text-sm font-semibold text-right">Harga Beli</th>
+//                       <th className="p-3 border-b text-sm font-semibold text-right">Subtotal</th>
+//                     </tr>
+//                   </thead>
+//                   <tbody>
+//                     {(detailPo.items || []).map((item) => (
+//                       <tr key={item.id} className="border-b border-slate-100">
+//                         <td className="p-3 text-sm font-medium text-slate-800">
+//                           {item.product?.name || item.product_sku}
+//                         </td>
+//                         <td className="p-3 text-sm text-center font-bold text-slate-700">
+//                           {item.quantity.toLocaleString("id-ID")}
+//                         </td>
+//                         <td className="p-3 text-sm text-right text-slate-600">{formatRp(item.price)}</td>
+//                         <td className="p-3 text-sm text-right font-bold text-slate-800">
+//                           {formatRp(item.sub_total)}
+//                         </td>
+//                       </tr>
+//                     ))}
+//                   </tbody>
+//                   <tfoot>
+//                     <tr className="bg-slate-50">
+//                       <th colSpan={3} className="p-3 text-right font-bold text-slate-600 uppercase">
+//                         Grand Total Keseluruhan
+//                       </th>
+//                       <th className="p-3 text-right font-black text-blue-700 text-lg">
+//                         {formatRp(detailPo.total)}
+//                       </th>
+//                     </tr>
+//                   </tfoot>
+//                 </table>
+//               </div>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* MODAL BUAT PO BARU */}
+//       {showPoModal && (
+//         <div
+//           className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+//           onClick={() => setShowPoModal(false)}
+//         >
+//           <div
+//             onClick={(e) => e.stopPropagation()}
+//             className="bg-white rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[95vh] border-t-4 border-orange-500"
+//           >
+//             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
+//               <h3 className="text-xl font-bold text-slate-800">Buat Pesanan Pembelian Baru</h3>
+//               <button type="button" onClick={() => setShowPoModal(false)} className="text-slate-400 hover:text-red-500">
+//                 <X className="w-5 h-5" />
+//               </button>
+//             </div>
+
+//             <form className="flex flex-col flex-1 overflow-hidden">
+//               <div className="p-6 overflow-y-auto flex-1 space-y-6">
+//                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+//                   <div className="lg:col-span-2">
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">
+//                       Pilih Supplier
+//                     </label>
+//                     <select
+//                       required
+//                       value={contactId}
+//                       onChange={(e) => setContactId(e.target.value)}
+//                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
+//                     >
+//                       <option value="">-- Pilih Pemasok --</option>
+//                       {suppliers.map((s) => (
+//                         <option key={s.id} value={s.id}>
+//                           {s.name}
+//                         </option>
+//                       ))}
+//                     </select>
+//                   </div>
+//                   <div>
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">Tanggal</label>
+//                     <input
+//                       type="date"
+//                       required
+//                       value={date}
+//                       onChange={(e) => setDate(e.target.value)}
+//                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
+//                     />
+//                   </div>
+//                   <div>
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">Jatuh Tempo</label>
+//                     <input
+//                       type="date"
+//                       required
+//                       value={dueDate}
+//                       onChange={(e) => setDueDate(e.target.value)}
+//                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
+//                     />
+//                   </div>
+//                   <div>
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">No. Referensi / PO</label>
+//                     <input
+//                       type="text"
+//                       value={nextDocNumber}
+//                       disabled
+//                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-slate-100 text-slate-500 font-bold text-center"
+//                     />
+//                   </div>
+//                 </div>
+
+//                 <div>
+//                   <div className="flex justify-between items-center mb-3">
+//                     <h4 className="font-bold text-slate-800">Detail Pesanan Barang</h4>
+//                     <button
+//                       type="button"
+//                       onClick={() =>
+//                         setRows((prev) => [
+//                           ...prev,
+//                           { product_sku: "", quantity: 1, price: 0, tax_rate: 12 },
+//                         ])
+//                       }
+//                       className="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1"
+//                     >
+//                       <Plus className="w-3.5 h-3.5" /> Tambah Baris
+//                     </button>
+//                   </div>
+
+//                   <div className="overflow-x-auto">
+//                     <table className="w-full text-left border-collapse border border-slate-300 min-w-[700px]">
+//                       <thead className="bg-slate-100 text-slate-700">
+//                         <tr>
+//                           <th className="p-2 border text-sm font-semibold">Produk</th>
+//                           <th className="p-2 border text-sm font-semibold w-24">Qty</th>
+//                           <th className="p-2 border text-sm font-semibold w-36">Harga Satuan</th>
+//                           <th className="p-2 border text-sm font-semibold w-24 text-center">PPN</th>
+//                           <th className="p-2 border text-sm font-semibold w-36 text-right">Subtotal</th>
+//                           <th className="p-2 border w-12"></th>
+//                         </tr>
+//                       </thead>
+//                       <tbody>
+//                         {rows.map((r, idx) => (
+//                           <tr key={idx} className="hover:bg-slate-50">
+//                             <td className="p-1.5 border">
+//                               <select
+//                                 required
+//                                 value={r.product_sku}
+//                                 onChange={(e) => {
+//                                   const prod = products.find((p) => p.sku === e.target.value);
+//                                   updateRow(idx, {
+//                                     product_sku: e.target.value,
+//                                     price: prod ? prod.buy_price : 0,
+//                                   });
+//                                 }}
+//                                 className="w-full p-1.5 text-sm bg-white text-slate-800 outline-none"
+//                               >
+//                                 <option value="">Pilih Produk...</option>
+//                                 {products.map((p) => (
+//                                   <option key={p.sku} value={p.sku}>
+//                                     [{p.sku}] {p.name} (Stok: {p.stock})
+//                                   </option>
+//                                 ))}
+//                               </select>
+//                             </td>
+//                             <td className="p-1.5 border">
+//                               <input
+//                                 type="number"
+//                                 min={1}
+//                                 value={r.quantity}
+//                                 onChange={(e) =>
+//                                   updateRow(idx, { quantity: Math.max(1, Number(e.target.value)) })
+//                                 }
+//                                 className="w-full p-1.5 text-sm text-center font-bold outline-none"
+//                               />
+//                             </td>
+//                             <td className="p-1.5 border">
+//                               <input
+//                                 type="number"
+//                                 min={0}
+//                                 value={r.price}
+//                                 onChange={(e) => updateRow(idx, { price: Number(e.target.value) })}
+//                                 className="w-full p-1.5 text-sm text-right outline-none"
+//                               />
+//                             </td>
+//                             <td className="p-1.5 border text-center">
+//                               <select
+//                                 value={r.tax_rate}
+//                                 onChange={(e) => updateRow(idx, { tax_rate: Number(e.target.value) })}
+//                                 className="w-full p-1.5 text-xs font-bold text-orange-600 text-center outline-none"
+//                               >
+//                                 <option value={0}>0%</option>
+//                                 <option value={11}>11%</option>
+//                                 <option value={12}>12%</option>
+//                               </select>
+//                             </td>
+//                             <td className="p-2 border text-right text-sm font-bold bg-slate-50 text-slate-800">
+//                               {formatRp(calcRowSub(r))}
+//                             </td>
+//                             <td className="p-1 border text-center bg-red-50">
+//                               {rows.length > 1 && (
+//                                 <button
+//                                   type="button"
+//                                   onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
+//                                   className="text-red-500 hover:text-red-700"
+//                                 >
+//                                   <Trash2 className="w-4 h-4 mx-auto" />
+//                                 </button>
+//                               )}
+//                             </td>
+//                           </tr>
+//                         ))}
+//                       </tbody>
+//                     </table>
+//                   </div>
+
+//                   <div className="mt-4 text-right text-lg font-bold text-blue-700 p-4 bg-blue-50 rounded-lg border border-blue-100">
+//                     GRAND TOTAL: {formatRp(grandTotal)}
+//                   </div>
+//                 </div>
+//               </div>
+
+//               <div className="p-5 border-t border-slate-200 bg-slate-50 flex justify-end gap-3">
+//                 <button
+//                   type="button"
+//                   onClick={() => setShowPoModal(false)}
+//                   className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-200 rounded-lg"
+//                 >
+//                   Batal
+//                 </button>
+//                 <button
+//                   type="button"
+//                   disabled={submitting}
+//                   onClick={(e) => handleSavePurchase(e, "quotation")}
+//                   className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 px-5 py-2.5 rounded-lg font-bold shadow-sm"
+//                 >
+//                   Simpan Draf (RFQ)
+//                 </button>
+//                 <button
+//                   type="button"
+//                   disabled={submitting}
+//                   onClick={(e) => handleSavePurchase(e, "po")}
+//                   className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg font-bold shadow-sm flex items-center gap-2"
+//                 >
+//                   <Check className="w-4 h-4" /> Simpan Pesanan (PO)
+//                 </button>
+//               </div>
+//             </form>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// }
+
 // src/pages/PurchaseOrderPage.tsx
 import { useEffect, useState, useCallback, type FormEvent } from "react";
 import {
@@ -331,6 +936,7 @@ import {
   FileText,
   CornerUpRight,
 } from "lucide-react";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 type Contact = { id: number; name: string; type?: string };
 type Product = { sku: string; name: string; buy_price: number; stock: number };
@@ -364,12 +970,9 @@ type RowForm = {
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
 const formatRp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
-const formatDate = (s: string) => {
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString("id-ID");
-};
 
 export default function PurchaseOrderPage() {
+  const { locale, t } = useLanguage();
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [nextDocNumber, setNextDocNumber] = useState("");
   const [suppliers, setSuppliers] = useState<Contact[]>([]);
@@ -387,6 +990,13 @@ export default function PurchaseOrderPage() {
     { product_sku: "", quantity: 1, price: 0, tax_rate: 12 },
   ]);
   const [submitting, setSubmitting] = useState(false);
+
+  const formatDate = (s: string) => {
+    const d = new Date(s);
+    return Number.isNaN(d.getTime())
+      ? s
+      : d.toLocaleDateString(locale === "id" ? "id-ID" : "en-GB");
+  };
 
   const authHeaders = (): HeadersInit => {
     const token = localStorage.getItem("token");
@@ -437,7 +1047,7 @@ export default function PurchaseOrderPage() {
   const handleSavePurchase = async (e: FormEvent, action: "po" | "quotation") => {
     e.preventDefault();
     if (!contactId || rows.some((r) => !r.product_sku)) {
-      alert("Lengkapi supplier dan produk terlebih dahulu.");
+      alert(t("purchaseOrder.errFillForm"));
       return;
     }
 
@@ -455,14 +1065,14 @@ export default function PurchaseOrderPage() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Gagal menyimpan PO");
+      if (!res.ok) throw new Error(json.error || t("purchaseOrder.errSave"));
       alert(json.message);
       setShowPoModal(false);
       setContactId("");
       setRows([{ product_sku: "", quantity: 1, price: 0, tax_rate: 12 }]);
       await fetchAll();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Terjadi kesalahan");
+      alert(err instanceof Error ? err.message : t("purchaseOrder.errGeneral"));
     } finally {
       setSubmitting(false);
     }
@@ -479,7 +1089,7 @@ export default function PurchaseOrderPage() {
       headers: authHeaders(),
     });
     const json = await res.json();
-    if (!res.ok) return alert(json.error || "Gagal memproses aksi");
+    if (!res.ok) return alert(json.error || t("purchaseOrder.errAction"));
     alert(json.message);
     await fetchAll();
   };
@@ -489,11 +1099,9 @@ export default function PurchaseOrderPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
-            <ShoppingCart className="text-orange-500 w-7 h-7" /> Pesanan Pembelian (PO)
+            <ShoppingCart className="text-orange-500 w-7 h-7" /> {t("purchaseOrder.title")}
           </h1>
-          <p className="text-slate-500 mt-1">
-            Buat dokumen pemesanan barang ke Pemasok/Supplier
-          </p>
+          <p className="text-slate-500 mt-1">{t("purchaseOrder.subtitle")}</p>
         </div>
 
         <button
@@ -501,7 +1109,7 @@ export default function PurchaseOrderPage() {
           onClick={() => setShowPoModal(true)}
           className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-lg font-bold text-sm shadow-sm transition-colors flex items-center justify-center gap-2"
         >
-          <Plus className="w-4 h-4" /> Buat PO Baru
+          <Plus className="w-4 h-4" /> {t("purchaseOrder.createNew")}
         </button>
       </div>
 
@@ -511,20 +1119,20 @@ export default function PurchaseOrderPage() {
           <table className="w-full text-left border-collapse min-w-[900px]">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                <th className="p-4 text-sm font-semibold text-slate-600">Tanggal</th>
-                <th className="p-4 text-sm font-semibold text-slate-600">No. Referensi</th>
-                <th className="p-4 text-sm font-semibold text-slate-600">Supplier</th>
-                <th className="p-4 text-sm font-semibold text-slate-600">Jatuh Tempo</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-right">Total Transaksi</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-center">Status</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-center">Aksi</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">{t("purchaseOrder.colDate")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">{t("purchaseOrder.colRefNo")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">{t("purchaseOrder.colSupplier")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">{t("purchaseOrder.colDueDate")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-right">{t("purchaseOrder.colTotal")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-center">{t("purchaseOrder.colStatus")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-center">{t("purchaseOrder.colAction")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={7} className="p-10 text-center text-slate-500 animate-pulse">
-                    Memuat data pesanan pembelian...
+                    {t("purchaseOrder.loading")}
                   </td>
                 </tr>
               ) : purchases.length > 0 ? (
@@ -544,23 +1152,23 @@ export default function PurchaseOrderPage() {
                     <td className="p-4 text-center">
                       {po.status === "Penawaran" ? (
                         <span className="px-3 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-xs font-bold inline-flex items-center gap-1">
-                          <FileText className="w-3 h-3" /> Draf RFQ
+                          <FileText className="w-3 h-3" /> {t("purchaseOrder.statusRfq")}
                         </span>
                       ) : po.status === "Menunggu Persetujuan" ? (
                         <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> Menunggu
+                          <Clock className="w-3 h-3" /> {t("purchaseOrder.statusPending")}
                         </span>
                       ) : po.status === "Pesanan" ? (
                         <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
-                          <Check className="w-3 h-3" /> Disetujui
+                          <Check className="w-3 h-3" /> {t("purchaseOrder.statusApproved")}
                         </span>
                       ) : po.status === "Ditolak" ? (
                         <span className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold line-through">
-                          Ditolak
+                          {t("purchaseOrder.statusRejected")}
                         </span>
                       ) : po.status === "Diretur" ? (
                         <span className="px-3 py-1 bg-rose-100 text-rose-800 rounded-full text-xs font-bold inline-flex items-center gap-1">
-                          <CornerUpRight className="w-3 h-3" /> Diretur
+                          <CornerUpRight className="w-3 h-3" /> {t("purchaseOrder.statusReturned")}
                         </span>
                       ) : (
                         <span className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
@@ -573,7 +1181,7 @@ export default function PurchaseOrderPage() {
                         <button
                           type="button"
                           onClick={() => setDetailPo(po)}
-                          title="Lihat Detail Barang"
+                          title={t("purchaseOrder.viewDetail")}
                           className="text-blue-600 hover:bg-blue-50 p-2 rounded-lg"
                         >
                           <Eye className="w-4 h-4" />
@@ -583,13 +1191,9 @@ export default function PurchaseOrderPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleAction(
-                                po.id,
-                                "convert",
-                                "Konversi draf RFQ ini menjadi Pesanan Pembelian (PO) resmi?"
-                              )
+                              handleAction(po.id, "convert", t("purchaseOrder.confirmConvert"))
                             }
-                            title="Konversi ke PO"
+                            title={t("purchaseOrder.convertToPo")}
                             className="text-orange-600 hover:bg-orange-50 p-2 rounded-lg"
                           >
                             <ArrowRightCircle className="w-4 h-4" />
@@ -601,9 +1205,9 @@ export default function PurchaseOrderPage() {
                             <button
                               type="button"
                               onClick={() =>
-                                handleAction(po.id, "approve", "Setujui Pesanan Pembelian (PO) ini?")
+                                handleAction(po.id, "approve", t("purchaseOrder.confirmApprove"))
                               }
-                              title="Setujui PO"
+                              title={t("purchaseOrder.approvePo")}
                               className="text-emerald-600 hover:bg-emerald-50 p-2 rounded-lg"
                             >
                               <CheckCircle className="w-4 h-4" />
@@ -611,9 +1215,9 @@ export default function PurchaseOrderPage() {
                             <button
                               type="button"
                               onClick={() =>
-                                handleAction(po.id, "reject", "Tolak Pesanan Pembelian (PO) ini?")
+                                handleAction(po.id, "reject", t("purchaseOrder.confirmReject"))
                               }
-                              title="Tolak PO"
+                              title={t("purchaseOrder.rejectPo")}
                               className="text-red-500 hover:bg-red-50 p-2 rounded-lg"
                             >
                               <XCircle className="w-4 h-4" />
@@ -627,7 +1231,7 @@ export default function PurchaseOrderPage() {
               ) : (
                 <tr>
                   <td colSpan={7} className="p-10 text-center text-slate-500">
-                    Belum ada pesanan pembelian.
+                    {t("purchaseOrder.empty")}
                   </td>
                 </tr>
               )}
@@ -648,7 +1252,7 @@ export default function PurchaseOrderPage() {
           >
             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
               <h3 className="text-xl font-bold text-slate-800">
-                Rincian Dokumen: {detailPo.reference_no || `#${detailPo.id}`}
+                {t("purchaseOrder.detailTitle")} {detailPo.reference_no || `#${detailPo.id}`}
               </h3>
               <button type="button" onClick={() => setDetailPo(null)} className="text-slate-400 hover:text-red-500">
                 <X className="w-5 h-5" />
@@ -657,11 +1261,11 @@ export default function PurchaseOrderPage() {
             <div className="p-6 overflow-y-auto">
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <div>
-                  <p className="text-xs text-slate-500 font-semibold mb-1">Supplier / Pemasok</p>
+                  <p className="text-xs text-slate-500 font-semibold mb-1">{t("purchaseOrder.supplierLabel")}</p>
                   <p className="font-bold text-slate-800 text-lg">{detailPo.contact?.name || "-"}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-slate-500 font-semibold mb-1">Tanggal Terbit</p>
+                  <p className="text-xs text-slate-500 font-semibold mb-1">{t("purchaseOrder.issueDateLabel")}</p>
                   <p className="font-bold text-slate-800 text-lg">{formatDate(detailPo.date)}</p>
                 </div>
               </div>
@@ -669,10 +1273,10 @@ export default function PurchaseOrderPage() {
                 <table className="w-full text-left border-collapse">
                   <thead className="bg-slate-100 text-slate-700">
                     <tr>
-                      <th className="p-3 border-b text-sm font-semibold">Produk</th>
-                      <th className="p-3 border-b text-sm font-semibold text-center">Qty</th>
-                      <th className="p-3 border-b text-sm font-semibold text-right">Harga Beli</th>
-                      <th className="p-3 border-b text-sm font-semibold text-right">Subtotal</th>
+                      <th className="p-3 border-b text-sm font-semibold">{t("purchaseOrder.colProduct")}</th>
+                      <th className="p-3 border-b text-sm font-semibold text-center">{t("purchaseOrder.colQty")}</th>
+                      <th className="p-3 border-b text-sm font-semibold text-right">{t("purchaseOrder.colBuyPrice")}</th>
+                      <th className="p-3 border-b text-sm font-semibold text-right">{t("purchaseOrder.colSubtotal")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -694,7 +1298,7 @@ export default function PurchaseOrderPage() {
                   <tfoot>
                     <tr className="bg-slate-50">
                       <th colSpan={3} className="p-3 text-right font-bold text-slate-600 uppercase">
-                        Grand Total Keseluruhan
+                        {t("purchaseOrder.grandTotalAll")}
                       </th>
                       <th className="p-3 text-right font-black text-blue-700 text-lg">
                         {formatRp(detailPo.total)}
@@ -719,7 +1323,7 @@ export default function PurchaseOrderPage() {
             className="bg-white rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[95vh] border-t-4 border-orange-500"
           >
             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
-              <h3 className="text-xl font-bold text-slate-800">Buat Pesanan Pembelian Baru</h3>
+              <h3 className="text-xl font-bold text-slate-800">{t("purchaseOrder.modalCreateTitle")}</h3>
               <button type="button" onClick={() => setShowPoModal(false)} className="text-slate-400 hover:text-red-500">
                 <X className="w-5 h-5" />
               </button>
@@ -730,7 +1334,7 @@ export default function PurchaseOrderPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
                   <div className="lg:col-span-2">
                     <label className="block text-sm font-semibold text-slate-700 mb-1">
-                      Pilih Supplier
+                      {t("purchaseOrder.selectSupplier")}
                     </label>
                     <select
                       required
@@ -738,7 +1342,7 @@ export default function PurchaseOrderPage() {
                       onChange={(e) => setContactId(e.target.value)}
                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
                     >
-                      <option value="">-- Pilih Pemasok --</option>
+                      <option value="">{t("purchaseOrder.selectSupplierPlaceholder")}</option>
                       {suppliers.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name}
@@ -747,7 +1351,7 @@ export default function PurchaseOrderPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Tanggal</label>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">{t("purchaseOrder.colDate")}</label>
                     <input
                       type="date"
                       required
@@ -757,7 +1361,7 @@ export default function PurchaseOrderPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Jatuh Tempo</label>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">{t("purchaseOrder.colDueDate")}</label>
                     <input
                       type="date"
                       required
@@ -767,7 +1371,7 @@ export default function PurchaseOrderPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">No. Referensi / PO</label>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">{t("purchaseOrder.refPoLabel")}</label>
                     <input
                       type="text"
                       value={nextDocNumber}
@@ -779,7 +1383,7 @@ export default function PurchaseOrderPage() {
 
                 <div>
                   <div className="flex justify-between items-center mb-3">
-                    <h4 className="font-bold text-slate-800">Detail Pesanan Barang</h4>
+                    <h4 className="font-bold text-slate-800">{t("purchaseOrder.itemsTitle")}</h4>
                     <button
                       type="button"
                       onClick={() =>
@@ -790,7 +1394,7 @@ export default function PurchaseOrderPage() {
                       }
                       className="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Tambah Baris
+                      <Plus className="w-3.5 h-3.5" /> {t("purchaseOrder.addRow")}
                     </button>
                   </div>
 
@@ -798,11 +1402,11 @@ export default function PurchaseOrderPage() {
                     <table className="w-full text-left border-collapse border border-slate-300 min-w-[700px]">
                       <thead className="bg-slate-100 text-slate-700">
                         <tr>
-                          <th className="p-2 border text-sm font-semibold">Produk</th>
-                          <th className="p-2 border text-sm font-semibold w-24">Qty</th>
-                          <th className="p-2 border text-sm font-semibold w-36">Harga Satuan</th>
-                          <th className="p-2 border text-sm font-semibold w-24 text-center">PPN</th>
-                          <th className="p-2 border text-sm font-semibold w-36 text-right">Subtotal</th>
+                          <th className="p-2 border text-sm font-semibold">{t("purchaseOrder.colProduct")}</th>
+                          <th className="p-2 border text-sm font-semibold w-24">{t("purchaseOrder.colQty")}</th>
+                          <th className="p-2 border text-sm font-semibold w-36">{t("purchaseOrder.colUnitPrice")}</th>
+                          <th className="p-2 border text-sm font-semibold w-24 text-center">{t("purchaseOrder.colTax")}</th>
+                          <th className="p-2 border text-sm font-semibold w-36 text-right">{t("purchaseOrder.colSubtotal")}</th>
                           <th className="p-2 border w-12"></th>
                         </tr>
                       </thead>
@@ -822,10 +1426,10 @@ export default function PurchaseOrderPage() {
                                 }}
                                 className="w-full p-1.5 text-sm bg-white text-slate-800 outline-none"
                               >
-                                <option value="">Pilih Produk...</option>
+                                <option value="">{t("purchaseOrder.selectProduct")}</option>
                                 {products.map((p) => (
                                   <option key={p.sku} value={p.sku}>
-                                    [{p.sku}] {p.name} (Stok: {p.stock})
+                                    [{p.sku}] {p.name} ({t("purchaseOrder.stockLabel")} {p.stock})
                                   </option>
                                 ))}
                               </select>
@@ -882,7 +1486,7 @@ export default function PurchaseOrderPage() {
                   </div>
 
                   <div className="mt-4 text-right text-lg font-bold text-blue-700 p-4 bg-blue-50 rounded-lg border border-blue-100">
-                    GRAND TOTAL: {formatRp(grandTotal)}
+                    {t("purchaseOrder.grandTotal")} {formatRp(grandTotal)}
                   </div>
                 </div>
               </div>
@@ -893,7 +1497,7 @@ export default function PurchaseOrderPage() {
                   onClick={() => setShowPoModal(false)}
                   className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-200 rounded-lg"
                 >
-                  Batal
+                  {t("purchaseOrder.cancel")}
                 </button>
                 <button
                   type="button"
@@ -901,7 +1505,7 @@ export default function PurchaseOrderPage() {
                   onClick={(e) => handleSavePurchase(e, "quotation")}
                   className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 px-5 py-2.5 rounded-lg font-bold shadow-sm"
                 >
-                  Simpan Draf (RFQ)
+                  {t("purchaseOrder.saveRfq")}
                 </button>
                 <button
                   type="button"
@@ -909,7 +1513,7 @@ export default function PurchaseOrderPage() {
                   onClick={(e) => handleSavePurchase(e, "po")}
                   className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg font-bold shadow-sm flex items-center gap-2"
                 >
-                  <Check className="w-4 h-4" /> Simpan Pesanan (PO)
+                  <Check className="w-4 h-4" /> {t("purchaseOrder.savePo")}
                 </button>
               </div>
             </form>

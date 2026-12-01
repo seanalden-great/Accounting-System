@@ -227,9 +227,356 @@
 //   );
 // }
 
+// // src/pages/PurchaseDeliveryPage.tsx
+// import { useEffect, useState, useCallback, type FormEvent } from "react";
+// import { Truck, CheckSquare, Eye, CornerUpRight, X } from "lucide-react";
+
+// type PurchaseItem = {
+//   id: number;
+//   product_sku: string;
+//   quantity: number;
+//   price: number;
+//   sub_total: number;
+//   product?: { name: string };
+// };
+// type Purchase = {
+//   id: number;
+//   date: string;
+//   reference_no: string;
+//   status: string;
+//   total: number;
+//   notes: string;
+//   contact?: { name: string };
+//   items?: PurchaseItem[];
+// };
+
+// const API_BASE = import.meta.env.VITE_API_URL || "/api";
+// const formatRp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
+
+// export default function PurchaseDeliveryPage() {
+//   const [deliveries, setDeliveries] = useState<Purchase[]>([]);
+//   const [pendingOrders, setPendingOrders] = useState<Purchase[]>([]);
+//   const [loading, setLoading] = useState(true);
+
+//   const [detailPo, setDetailPo] = useState<Purchase | null>(null);
+//   const [showReceiveModal, setShowReceiveModal] = useState(false);
+//   const [selectedPoId, setSelectedPoId] = useState("");
+
+//   const [returnTarget, setReturnTarget] = useState<Purchase | null>(null);
+//   const [returnReason, setReturnReason] = useState("");
+
+//   const authHeaders = (): HeadersInit => {
+//     const token = localStorage.getItem("token");
+//     return {
+//       Accept: "application/json",
+//       "Content-Type": "application/json",
+//       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+//     };
+//   };
+
+//   const fetchData = useCallback(async () => {
+//     setLoading(true);
+//     try {
+//       const [dRes, pRes] = await Promise.all([
+//         fetch(`${API_BASE}/purchases?status=Pengiriman`, { headers: authHeaders() }),
+//         fetch(`${API_BASE}/purchases?status=Pesanan`, { headers: authHeaders() }),
+//       ]);
+//       setDeliveries((await dRes.json()).data || []);
+//       setPendingOrders((await pRes.json()).data || []);
+//     } finally {
+//       setLoading(false);
+//     }
+//   }, []);
+
+//   useEffect(() => {
+//     fetchData();
+//   }, [fetchData]);
+
+//   const handleReceive = async (e: FormEvent) => {
+//     e.preventDefault();
+//     if (!selectedPoId) return;
+//     if (!window.confirm("Terima barang, perbarui HPP Moving Average, dan catat Jurnal Hutang Usaha?")) return;
+
+//     const res = await fetch(`${API_BASE}/purchases/${selectedPoId}/receive`, {
+//       method: "PUT",
+//       headers: authHeaders(),
+//     });
+//     const json = await res.json();
+//     if (!res.ok) return alert(json.error || "Gagal memproses penerimaan");
+//     alert(json.message);
+//     setShowReceiveModal(false);
+//     setSelectedPoId("");
+//     await fetchData();
+//   };
+
+//   const handleReturn = async (e: FormEvent) => {
+//     e.preventDefault();
+//     if (!returnTarget || !returnReason.trim()) return;
+//     if (!window.confirm("Proses retur pembelian (Debit Note) dan keluarkan stok?")) return;
+
+//     const res = await fetch(`${API_BASE}/purchases/${returnTarget.id}/return`, {
+//       method: "POST",
+//       headers: authHeaders(),
+//       body: JSON.stringify({ reason: returnReason }),
+//     });
+//     const json = await res.json();
+//     if (!res.ok) return alert(json.error || "Gagal memproses retur");
+//     alert(json.message);
+//     setReturnTarget(null);
+//     setReturnReason("");
+//     await fetchData();
+//   };
+
+//   return (
+//     <div className="space-y-6 pb-10 text-slate-800">
+//       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+//         <div>
+//           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
+//             <Truck className="text-emerald-600 w-7 h-7" /> Penerimaan Pembelian
+//           </h1>
+//           <p className="text-slate-500 mt-1">
+//             Terima barang dari Pemasok, update HPP Moving Average, dan catat Jurnal Hutang Usaha
+//           </p>
+//         </div>
+//         <button
+//           type="button"
+//           onClick={() => setShowReceiveModal(true)}
+//           className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg font-bold flex items-center gap-2 shadow-sm"
+//         >
+//           <CheckSquare className="w-4 h-4" /> Proses Penerimaan
+//         </button>
+//       </div>
+
+//       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+//         <div className="overflow-x-auto">
+//           <table className="w-full text-left border-collapse min-w-[900px]">
+//             <thead className="bg-slate-50 border-b border-slate-200">
+//               <tr>
+//                 <th className="p-4 w-32 font-semibold text-slate-600 text-sm">Tanggal PO</th>
+//                 <th className="p-4 w-48 font-semibold text-slate-600 text-sm">Supplier</th>
+//                 <th className="p-4 font-semibold text-slate-600 text-sm">Catatan Penerimaan</th>
+//                 <th className="p-4 w-32 text-center font-semibold text-slate-600 text-sm">Status</th>
+//                 <th className="p-4 text-center font-semibold text-slate-600 text-sm">Aksi</th>
+//               </tr>
+//             </thead>
+//             <tbody>
+//               {loading ? (
+//                 <tr>
+//                   <td colSpan={5} className="p-10 text-center text-slate-500 animate-pulse">
+//                     Memuat data penerimaan...
+//                   </td>
+//                 </tr>
+//               ) : deliveries.length > 0 ? (
+//                 deliveries.map((del) => (
+//                   <tr key={del.id} className="border-b border-slate-100 hover:bg-slate-50">
+//                     <td className="p-4 text-sm font-medium text-slate-700">
+//                       {new Date(del.date).toLocaleDateString("id-ID")}
+//                     </td>
+//                     <td className="p-4 font-bold text-sm text-slate-800">{del.contact?.name || "-"}</td>
+//                     <td className="p-4 text-xs font-medium text-slate-600 whitespace-pre-wrap">
+//                       {del.notes || "Tidak ada catatan"}
+//                     </td>
+//                     <td className="p-4 text-center">
+//                       <span className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
+//                         Diterima
+//                       </span>
+//                     </td>
+//                     <td className="p-4 text-center">
+//                       <div className="flex items-center justify-center gap-2">
+//                         <button
+//                           type="button"
+//                           onClick={() => setDetailPo(del)}
+//                           title="Lihat Detail Barang"
+//                           className="text-emerald-600 hover:bg-emerald-50 p-2 rounded-lg"
+//                         >
+//                           <Eye className="w-4 h-4" />
+//                         </button>
+//                         <button
+//                           type="button"
+//                           onClick={() => setReturnTarget(del)}
+//                           title="Retur Barang ke Supplier (Debit Note)"
+//                           className="text-rose-500 hover:bg-rose-50 p-2 rounded-lg"
+//                         >
+//                           <CornerUpRight className="w-4 h-4" />
+//                         </button>
+//                       </div>
+//                     </td>
+//                   </tr>
+//                 ))
+//               ) : (
+//                 <tr>
+//                   <td colSpan={5} className="p-10 text-center text-slate-500">
+//                     Belum ada riwayat penerimaan barang.
+//                   </td>
+//                 </tr>
+//               )}
+//             </tbody>
+//           </table>
+//         </div>
+//       </div>
+
+//       {/* MODAL TERIMA BARANG */}
+//       {showReceiveModal && (
+//         <div
+//           className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+//           onClick={() => setShowReceiveModal(false)}
+//         >
+//           <div
+//             onClick={(e) => e.stopPropagation()}
+//             className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border-t-4 border-emerald-600"
+//           >
+//             <div className="flex justify-between items-center p-5 border-b bg-slate-50">
+//               <h3 className="text-xl font-bold text-slate-800">Terima Barang dari PO</h3>
+//               <button type="button" onClick={() => setShowReceiveModal(false)} className="text-slate-400 hover:text-red-500">
+//                 <X className="w-5 h-5" />
+//               </button>
+//             </div>
+//             <form onSubmit={handleReceive} className="p-6 space-y-5">
+//               <div>
+//                 <label className="block text-sm font-bold text-slate-700 mb-1">
+//                   Dokumen Pesanan (PO)
+//                 </label>
+//                 <select
+//                   required
+//                   value={selectedPoId}
+//                   onChange={(e) => setSelectedPoId(e.target.value)}
+//                   className="w-full border border-emerald-200 bg-white rounded-lg p-3 font-semibold text-slate-700"
+//                 >
+//                   <option value="">-- Pilih PO yang Diterima --</option>
+//                   {pendingOrders.map((po) => (
+//                     <option key={po.id} value={po.id}>
+//                       [{po.reference_no || `PO #${po.id}`}] {po.contact?.name} - {formatRp(po.total)}
+//                     </option>
+//                   ))}
+//                 </select>
+//               </div>
+//               <div className="p-4 bg-orange-50 border border-orange-200 rounded-lg text-sm text-orange-900">
+//                 <b>Info Sistem:</b> Menyimpan form ini akan menambah stok, merevisi HPP (Moving Average), dan membuat Jurnal Hutang Usaha otomatis.
+//               </div>
+//               <div className="flex justify-end gap-3 pt-4 border-t">
+//                 <button
+//                   type="button"
+//                   onClick={() => setShowReceiveModal(false)}
+//                   className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-100 rounded-lg"
+//                 >
+//                   Batal
+//                 </button>
+//                 <button
+//                   type="submit"
+//                   className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-lg font-bold flex items-center gap-2"
+//                 >
+//                   <CheckSquare className="w-4 h-4" /> Simpan ke Gudang
+//                 </button>
+//               </div>
+//             </form>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* MODAL RETUR */}
+//       {returnTarget && (
+//         <div
+//           className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+//           onClick={() => setReturnTarget(null)}
+//         >
+//           <div
+//             onClick={(e) => e.stopPropagation()}
+//             className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border-t-4 border-rose-600"
+//           >
+//             <div className="flex justify-between items-center p-5 border-b bg-rose-50">
+//               <h3 className="text-lg font-bold text-rose-800 flex items-center gap-2">
+//                 <CornerUpRight className="w-5 h-5" /> Retur Pembelian (Debit Note)
+//               </h3>
+//               <button type="button" onClick={() => setReturnTarget(null)} className="text-slate-400 hover:text-rose-700">
+//                 <X className="w-5 h-5" />
+//               </button>
+//             </div>
+//             <form onSubmit={handleReturn} className="p-6 space-y-4">
+//               <p className="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg border">
+//                 Supplier: <b className="text-slate-800">{returnTarget.contact?.name}</b>
+//               </p>
+//               <div>
+//                 <label className="block text-sm font-bold text-slate-700 mb-1">Alasan Retur / Komplain</label>
+//                 <textarea
+//                   required
+//                   rows={3}
+//                   value={returnReason}
+//                   onChange={(e) => setReturnReason(e.target.value)}
+//                   placeholder="Cth: Barang cacat pabrik, kadaluwarsa..."
+//                   className="w-full border border-slate-300 rounded-lg p-3 text-sm"
+//                 />
+//               </div>
+//               <div className="flex justify-end gap-3 pt-4 border-t">
+//                 <button
+//                   type="button"
+//                   onClick={() => setReturnTarget(null)}
+//                   className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-100 rounded-lg"
+//                 >
+//                   Batal
+//                 </button>
+//                 <button
+//                   type="submit"
+//                   className="bg-rose-600 hover:bg-rose-700 text-white px-6 py-2.5 rounded-lg font-bold"
+//                 >
+//                   Keluarkan &amp; Retur
+//                 </button>
+//               </div>
+//             </form>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* MODAL DETAIL */}
+//       {detailPo && (
+//         <div
+//           className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+//           onClick={() => setDetailPo(null)}
+//         >
+//           <div
+//             onClick={(e) => e.stopPropagation()}
+//             className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden border-t-4 border-emerald-600"
+//           >
+//             <div className="flex justify-between items-center p-5 border-b bg-slate-50">
+//               <h3 className="text-xl font-bold text-slate-800">
+//                 Rincian Penerimaan: {detailPo.reference_no || `#${detailPo.id}`}
+//               </h3>
+//               <button type="button" onClick={() => setDetailPo(null)} className="text-slate-400 hover:text-slate-700">
+//                 <X className="w-5 h-5" />
+//               </button>
+//             </div>
+//             <div className="p-6">
+//               <table className="w-full text-left border-collapse border rounded-lg">
+//                 <thead className="bg-slate-100 text-slate-700">
+//                   <tr>
+//                     <th className="p-3 border-b text-sm font-semibold">Produk</th>
+//                     <th className="p-3 border-b text-sm font-semibold text-center">Qty Diterima</th>
+//                     <th className="p-3 border-b text-sm font-semibold text-right">Harga Beli</th>
+//                     <th className="p-3 border-b text-sm font-semibold text-right">Subtotal</th>
+//                   </tr>
+//                 </thead>
+//                 <tbody>
+//                   {(detailPo.items || []).map((it) => (
+//                     <tr key={it.id} className="border-b">
+//                       <td className="p-3 text-sm font-medium">{it.product?.name || it.product_sku}</td>
+//                       <td className="p-3 text-sm text-center font-bold">{it.quantity}</td>
+//                       <td className="p-3 text-sm text-right">{formatRp(it.price)}</td>
+//                       <td className="p-3 text-sm text-right font-bold">{formatRp(it.sub_total)}</td>
+//                     </tr>
+//                   ))}
+//                 </tbody>
+//               </table>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// }
+
 // src/pages/PurchaseDeliveryPage.tsx
 import { useEffect, useState, useCallback, type FormEvent } from "react";
 import { Truck, CheckSquare, Eye, CornerUpRight, X } from "lucide-react";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 type PurchaseItem = {
   id: number;
@@ -254,6 +601,7 @@ const API_BASE = import.meta.env.VITE_API_URL || "/api";
 const formatRp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 
 export default function PurchaseDeliveryPage() {
+  const { locale, t } = useLanguage();
   const [deliveries, setDeliveries] = useState<Purchase[]>([]);
   const [pendingOrders, setPendingOrders] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -295,14 +643,14 @@ export default function PurchaseDeliveryPage() {
   const handleReceive = async (e: FormEvent) => {
     e.preventDefault();
     if (!selectedPoId) return;
-    if (!window.confirm("Terima barang, perbarui HPP Moving Average, dan catat Jurnal Hutang Usaha?")) return;
+    if (!window.confirm(t("purchaseDelivery.confirmReceive"))) return;
 
     const res = await fetch(`${API_BASE}/purchases/${selectedPoId}/receive`, {
       method: "PUT",
       headers: authHeaders(),
     });
     const json = await res.json();
-    if (!res.ok) return alert(json.error || "Gagal memproses penerimaan");
+    if (!res.ok) return alert(json.error || t("purchaseDelivery.errReceive"));
     alert(json.message);
     setShowReceiveModal(false);
     setSelectedPoId("");
@@ -312,7 +660,7 @@ export default function PurchaseDeliveryPage() {
   const handleReturn = async (e: FormEvent) => {
     e.preventDefault();
     if (!returnTarget || !returnReason.trim()) return;
-    if (!window.confirm("Proses retur pembelian (Debit Note) dan keluarkan stok?")) return;
+    if (!window.confirm(t("purchaseDelivery.confirmReturn"))) return;
 
     const res = await fetch(`${API_BASE}/purchases/${returnTarget.id}/return`, {
       method: "POST",
@@ -320,7 +668,7 @@ export default function PurchaseDeliveryPage() {
       body: JSON.stringify({ reason: returnReason }),
     });
     const json = await res.json();
-    if (!res.ok) return alert(json.error || "Gagal memproses retur");
+    if (!res.ok) return alert(json.error || t("purchaseDelivery.errReturn"));
     alert(json.message);
     setReturnTarget(null);
     setReturnReason("");
@@ -332,18 +680,16 @@ export default function PurchaseDeliveryPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
-            <Truck className="text-emerald-600 w-7 h-7" /> Penerimaan Pembelian
+            <Truck className="text-emerald-600 w-7 h-7" /> {t("purchaseDelivery.title")}
           </h1>
-          <p className="text-slate-500 mt-1">
-            Terima barang dari Pemasok, update HPP Moving Average, dan catat Jurnal Hutang Usaha
-          </p>
+          <p className="text-slate-500 mt-1">{t("purchaseDelivery.subtitle")}</p>
         </div>
         <button
           type="button"
           onClick={() => setShowReceiveModal(true)}
           className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg font-bold flex items-center gap-2 shadow-sm"
         >
-          <CheckSquare className="w-4 h-4" /> Proses Penerimaan
+          <CheckSquare className="w-4 h-4" /> {t("purchaseDelivery.processBtn")}
         </button>
       </div>
 
@@ -352,33 +698,33 @@ export default function PurchaseDeliveryPage() {
           <table className="w-full text-left border-collapse min-w-[900px]">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                <th className="p-4 w-32 font-semibold text-slate-600 text-sm">Tanggal PO</th>
-                <th className="p-4 w-48 font-semibold text-slate-600 text-sm">Supplier</th>
-                <th className="p-4 font-semibold text-slate-600 text-sm">Catatan Penerimaan</th>
-                <th className="p-4 w-32 text-center font-semibold text-slate-600 text-sm">Status</th>
-                <th className="p-4 text-center font-semibold text-slate-600 text-sm">Aksi</th>
+                <th className="p-4 w-32 font-semibold text-slate-600 text-sm">{t("purchaseDelivery.colPoDate")}</th>
+                <th className="p-4 w-48 font-semibold text-slate-600 text-sm">{t("purchaseDelivery.colSupplier")}</th>
+                <th className="p-4 font-semibold text-slate-600 text-sm">{t("purchaseDelivery.colNotes")}</th>
+                <th className="p-4 w-32 text-center font-semibold text-slate-600 text-sm">{t("purchaseDelivery.colStatus")}</th>
+                <th className="p-4 text-center font-semibold text-slate-600 text-sm">{t("purchaseDelivery.colAction")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={5} className="p-10 text-center text-slate-500 animate-pulse">
-                    Memuat data penerimaan...
+                    {t("purchaseDelivery.loading")}
                   </td>
                 </tr>
               ) : deliveries.length > 0 ? (
                 deliveries.map((del) => (
                   <tr key={del.id} className="border-b border-slate-100 hover:bg-slate-50">
                     <td className="p-4 text-sm font-medium text-slate-700">
-                      {new Date(del.date).toLocaleDateString("id-ID")}
+                      {new Date(del.date).toLocaleDateString(locale === "id" ? "id-ID" : "en-GB")}
                     </td>
                     <td className="p-4 font-bold text-sm text-slate-800">{del.contact?.name || "-"}</td>
                     <td className="p-4 text-xs font-medium text-slate-600 whitespace-pre-wrap">
-                      {del.notes || "Tidak ada catatan"}
+                      {del.notes || t("purchaseDelivery.noNotes")}
                     </td>
                     <td className="p-4 text-center">
                       <span className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
-                        Diterima
+                        {t("purchaseDelivery.statusReceived")}
                       </span>
                     </td>
                     <td className="p-4 text-center">
@@ -386,7 +732,7 @@ export default function PurchaseDeliveryPage() {
                         <button
                           type="button"
                           onClick={() => setDetailPo(del)}
-                          title="Lihat Detail Barang"
+                          title={t("purchaseDelivery.viewDetail")}
                           className="text-emerald-600 hover:bg-emerald-50 p-2 rounded-lg"
                         >
                           <Eye className="w-4 h-4" />
@@ -394,7 +740,7 @@ export default function PurchaseDeliveryPage() {
                         <button
                           type="button"
                           onClick={() => setReturnTarget(del)}
-                          title="Retur Barang ke Supplier (Debit Note)"
+                          title={t("purchaseDelivery.returnItem")}
                           className="text-rose-500 hover:bg-rose-50 p-2 rounded-lg"
                         >
                           <CornerUpRight className="w-4 h-4" />
@@ -406,7 +752,7 @@ export default function PurchaseDeliveryPage() {
               ) : (
                 <tr>
                   <td colSpan={5} className="p-10 text-center text-slate-500">
-                    Belum ada riwayat penerimaan barang.
+                    {t("purchaseDelivery.empty")}
                   </td>
                 </tr>
               )}
@@ -426,7 +772,7 @@ export default function PurchaseDeliveryPage() {
             className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border-t-4 border-emerald-600"
           >
             <div className="flex justify-between items-center p-5 border-b bg-slate-50">
-              <h3 className="text-xl font-bold text-slate-800">Terima Barang dari PO</h3>
+              <h3 className="text-xl font-bold text-slate-800">{t("purchaseDelivery.modalReceiveTitle")}</h3>
               <button type="button" onClick={() => setShowReceiveModal(false)} className="text-slate-400 hover:text-red-500">
                 <X className="w-5 h-5" />
               </button>
@@ -434,7 +780,7 @@ export default function PurchaseDeliveryPage() {
             <form onSubmit={handleReceive} className="p-6 space-y-5">
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1">
-                  Dokumen Pesanan (PO)
+                  {t("purchaseDelivery.selectPoLabel")}
                 </label>
                 <select
                   required
@@ -442,7 +788,7 @@ export default function PurchaseDeliveryPage() {
                   onChange={(e) => setSelectedPoId(e.target.value)}
                   className="w-full border border-emerald-200 bg-white rounded-lg p-3 font-semibold text-slate-700"
                 >
-                  <option value="">-- Pilih PO yang Diterima --</option>
+                  <option value="">{t("purchaseDelivery.selectPoPlaceholder")}</option>
                   {pendingOrders.map((po) => (
                     <option key={po.id} value={po.id}>
                       [{po.reference_no || `PO #${po.id}`}] {po.contact?.name} - {formatRp(po.total)}
@@ -451,7 +797,7 @@ export default function PurchaseDeliveryPage() {
                 </select>
               </div>
               <div className="p-4 bg-orange-50 border border-orange-200 rounded-lg text-sm text-orange-900">
-                <b>Info Sistem:</b> Menyimpan form ini akan menambah stok, merevisi HPP (Moving Average), dan membuat Jurnal Hutang Usaha otomatis.
+                <b>{t("purchaseDelivery.systemInfoTitle")}</b> {t("purchaseDelivery.systemInfoDesc")}
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t">
                 <button
@@ -459,13 +805,13 @@ export default function PurchaseDeliveryPage() {
                   onClick={() => setShowReceiveModal(false)}
                   className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-100 rounded-lg"
                 >
-                  Batal
+                  {t("purchaseOrder.cancel")}
                 </button>
                 <button
                   type="submit"
                   className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-lg font-bold flex items-center gap-2"
                 >
-                  <CheckSquare className="w-4 h-4" /> Simpan ke Gudang
+                  <CheckSquare className="w-4 h-4" /> {t("purchaseDelivery.saveToWarehouse")}
                 </button>
               </div>
             </form>
@@ -485,7 +831,7 @@ export default function PurchaseDeliveryPage() {
           >
             <div className="flex justify-between items-center p-5 border-b bg-rose-50">
               <h3 className="text-lg font-bold text-rose-800 flex items-center gap-2">
-                <CornerUpRight className="w-5 h-5" /> Retur Pembelian (Debit Note)
+                <CornerUpRight className="w-5 h-5" /> {t("purchaseDelivery.modalReturnTitle")}
               </h3>
               <button type="button" onClick={() => setReturnTarget(null)} className="text-slate-400 hover:text-rose-700">
                 <X className="w-5 h-5" />
@@ -493,16 +839,18 @@ export default function PurchaseDeliveryPage() {
             </div>
             <form onSubmit={handleReturn} className="p-6 space-y-4">
               <p className="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg border">
-                Supplier: <b className="text-slate-800">{returnTarget.contact?.name}</b>
+                {t("purchaseDelivery.colSupplier")}: <b className="text-slate-800">{returnTarget.contact?.name}</b>
               </p>
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Alasan Retur / Komplain</label>
+                <label className="block text-sm font-bold text-slate-700 mb-1">
+                  {t("purchaseDelivery.returnReasonLabel")}
+                </label>
                 <textarea
                   required
                   rows={3}
                   value={returnReason}
                   onChange={(e) => setReturnReason(e.target.value)}
-                  placeholder="Cth: Barang cacat pabrik, kadaluwarsa..."
+                  placeholder={t("purchaseDelivery.returnReasonPlaceholder")}
                   className="w-full border border-slate-300 rounded-lg p-3 text-sm"
                 />
               </div>
@@ -512,13 +860,13 @@ export default function PurchaseDeliveryPage() {
                   onClick={() => setReturnTarget(null)}
                   className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-100 rounded-lg"
                 >
-                  Batal
+                  {t("purchaseOrder.cancel")}
                 </button>
                 <button
                   type="submit"
                   className="bg-rose-600 hover:bg-rose-700 text-white px-6 py-2.5 rounded-lg font-bold"
                 >
-                  Keluarkan &amp; Retur
+                  {t("purchaseDelivery.processReturnBtn")}
                 </button>
               </div>
             </form>
@@ -538,7 +886,7 @@ export default function PurchaseDeliveryPage() {
           >
             <div className="flex justify-between items-center p-5 border-b bg-slate-50">
               <h3 className="text-xl font-bold text-slate-800">
-                Rincian Penerimaan: {detailPo.reference_no || `#${detailPo.id}`}
+                {t("purchaseDelivery.detailTitle")} {detailPo.reference_no || `#${detailPo.id}`}
               </h3>
               <button type="button" onClick={() => setDetailPo(null)} className="text-slate-400 hover:text-slate-700">
                 <X className="w-5 h-5" />
@@ -548,10 +896,10 @@ export default function PurchaseDeliveryPage() {
               <table className="w-full text-left border-collapse border rounded-lg">
                 <thead className="bg-slate-100 text-slate-700">
                   <tr>
-                    <th className="p-3 border-b text-sm font-semibold">Produk</th>
-                    <th className="p-3 border-b text-sm font-semibold text-center">Qty Diterima</th>
-                    <th className="p-3 border-b text-sm font-semibold text-right">Harga Beli</th>
-                    <th className="p-3 border-b text-sm font-semibold text-right">Subtotal</th>
+                    <th className="p-3 border-b text-sm font-semibold">{t("purchaseOrder.colProduct")}</th>
+                    <th className="p-3 border-b text-sm font-semibold text-center">{t("purchaseDelivery.colQtyReceived")}</th>
+                    <th className="p-3 border-b text-sm font-semibold text-right">{t("purchaseOrder.colBuyPrice")}</th>
+                    <th className="p-3 border-b text-sm font-semibold text-right">{t("purchaseOrder.colSubtotal")}</th>
                   </tr>
                 </thead>
                 <tbody>
