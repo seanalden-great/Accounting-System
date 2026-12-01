@@ -1244,7 +1244,95 @@ const translations: Record<Locale, Record<string, string>> = {
     "report.colDeliveryDesc": "Uraian Pengiriman Surat Jalan",
     "report.colCogsExpense": "Beban HPP",
     "report.emptyCogsDetail":
-      "Belum ada rincian pemotongan HPP yang tercatat.",
+    "Belum ada rincian pemotongan HPP yang tercatat.",
+
+    // --- SETTINGS PAGE ---
+    "settings.loading": "Memuat profil perusahaan & statistik sistem...",
+    "settings.title": "Pengaturan Sistem",
+    "settings.subtitle":
+      "Kelola profil perusahaan, konfigurasi finansial, dan otoritas pengguna sistem ERP Anda.",
+    "settings.totalUsers": "Total Pengguna",
+    "settings.registeredAccounts": "Akun Terdaftar",
+    "settings.administrator": "Administrator",
+    "settings.fullAccess": "Memiliki Akses Penuh",
+    "settings.usersListTitle": "Daftar Pengguna",
+    "settings.manageStaffCount": "Kelola {count} staf terdaftar",
+    "settings.roleMatrixTitle": "Matriks Hak Akses",
+    "settings.roleMatrixSub": "Otorisasi Role (RBAC)",
+    "settings.dbSizeTitle": "Ukuran Database",
+    "settings.dbServerSub": "Server MySQL Aktif",
+    "settings.companyIdentity": "Identitas & Kontak Perusahaan",
+    "settings.companyNameLabel":
+      "Nama Perusahaan (Akan tercetak di semua kop surat)",
+    "settings.officialPhoneLabel": "Nomor Telepon Resmi",
+    "settings.officialPhonePlaceholder": "Cth: (021) 1234567",
+    "settings.primaryEmailLabel": "Email Utama",
+    "settings.primaryEmailPlaceholder": "admin@perusahaan.com",
+    "settings.fullAddressLabel": "Alamat Lengkap",
+    "settings.fullAddressPlaceholder":
+      "Masukkan alamat lengkap beserta kode pos...",
+    "settings.financialParamsTitle": "Parameter Finansial Default",
+    "settings.vatRateLabel": "Tarif PPN (Pajak Pertambahan Nilai)",
+    "settings.vatRateDesc":
+      "Nilai ini akan dijadikan default saat tim Sales membuat penawaran atau tim Purchasing mencatat draf belanja. Sesuai aturan DJP terbaru.",
+    "settings.saving": "Menyimpan...",
+    "settings.saveBtn": "Simpan Pengaturan Sistem",
+    "settings.swalLoadFailTitle": "Gagal Memuat",
+    "settings.swalLoadFailText":
+      "Tidak dapat mengambil konfigurasi sistem dari server.",
+    "settings.swalSuccessTitle": "Berhasil!",
+    "settings.swalSuccessText": "Profil Perusahaan berhasil diperbarui!",
+    "settings.swalErrorTitle": "Aksi Gagal!",
+    "settings.swalSaveFailText": "Gagal menyimpan pengaturan.",
+
+    // --- USERS MANAGEMENT PAGE ---
+    "usersMgmt.title": "Daftar Pengguna",
+    "usersMgmt.subtitle":
+      "Kelola akun staf yang terdaftar dan tentukan otoritas jabatannya.",
+    "usersMgmt.colName": "Nama Pengguna",
+    "usersMgmt.colEmail": "Alamat Email (Login)",
+    "usersMgmt.colRole": "Jabatan / Role Aktif",
+    "usersMgmt.colAction": "Aksi",
+    "usersMgmt.loading": "Memuat daftar pengguna...",
+    "usersMgmt.youBadge": "ANDA",
+    "usersMgmt.editRoleTitle": "Ubah Jabatan (Role)",
+    "usersMgmt.deleteAccountTitle": "Hapus Akun",
+    "usersMgmt.cantDeleteSelf": "Anda tidak dapat menghapus diri sendiri",
+    "usersMgmt.empty": "Belum ada pengguna terdaftar.",
+    "usersMgmt.modalRoleTitle": "Ubah Jabatan (Role)",
+    "usersMgmt.selectNewRoleFor": "Pilih jabatan baru untuk",
+    "usersMgmt.cancel": "Batal",
+    "usersMgmt.applyRoleBtn": "Terapkan Jabatan",
+    "usersMgmt.swalLoadFailText":
+      "Tidak dapat mengambil daftar pengguna dari server.",
+    "usersMgmt.swalDeniedTitle": "Akses Ditolak",
+    "usersMgmt.swalAntiLockoutText":
+      "Anda tidak diizinkan menurunkan jabatan akun Anda sendiri (Anti-Lockout).",
+    "usersMgmt.swalRoleUpdated": "Hak akses untuk {name} berhasil diperbarui!",
+    "usersMgmt.swalRoleUpdateFail": "Gagal memperbarui jabatan pengguna.",
+    "usersMgmt.swalDeleteTitle": "Hapus Akun Pengguna?",
+    "usersMgmt.swalDeleteHtml":
+      'PERINGATAN: Yakin ingin menghapus permanen akun <b>"{name}"</b>?',
+    "usersMgmt.swalDeleteConfirm": "Ya, Hapus Permanen!",
+    "usersMgmt.swalDeleteSuccess":
+      "Akun pengguna berhasil dihapus permanen dari sistem ERP.",
+    "usersMgmt.swalDeleteFail": "Gagal menghapus akun pengguna.",
+
+    // --- ROLE PERMISSIONS PAGE ---
+    "rolePerm.loading": "Memuat matriks hak akses...",
+    "rolePerm.title": "Matriks Hak Akses",
+    "rolePerm.subtitle":
+      "Tentukan menu dan izin aksi (C / R / U / D) untuk masing-masing jabatan.",
+    "rolePerm.colModule": "Modul / Menu ERP",
+    "rolePerm.actionCreate": "Create (Tambah Data)",
+    "rolePerm.actionRead": "Read (Lihat/Buka Menu)",
+    "rolePerm.actionUpdate": "Update (Ubah Data)",
+    "rolePerm.actionDelete": "Delete (Hapus Data)",
+    "rolePerm.saveBtn": "Terapkan & Simpan Akses",
+    "rolePerm.swalLoadFailText": "Tidak dapat memuat matriks hak akses (RBAC).",
+    "rolePerm.swalSaveSuccess":
+      "Matriks Hak Akses (Role) berhasil diperbarui dan diterapkan!",
+    "rolePerm.swalSaveFail": "Gagal menyimpan matriks hak akses.",
   },
   en: {
     // --- HEADER & QUICK PAY ---
@@ -2463,6 +2551,94 @@ const translations: Record<Locale, Record<string, string>> = {
     "report.colDeliveryDesc": "Delivery Note Description",
     "report.colCogsExpense": "COGS Expense",
     "report.emptyCogsDetail": "No COGS deduction details recorded yet.",
+
+    // --- SETTINGS PAGE ---
+    "settings.loading": "Loading company profile & system statistics...",
+    "settings.title": "System Settings",
+    "settings.subtitle":
+      "Manage your company profile, financial configurations, and ERP user permissions.",
+    "settings.totalUsers": "Total Users",
+    "settings.registeredAccounts": "Registered Accounts",
+    "settings.administrator": "Administrators",
+    "settings.fullAccess": "Full Access",
+    "settings.usersListTitle": "User List",
+    "settings.manageStaffCount": "Manage {count} registered staff",
+    "settings.roleMatrixTitle": "Permission Matrix",
+    "settings.roleMatrixSub": "Role Authorization (RBAC)",
+    "settings.dbSizeTitle": "Database Size",
+    "settings.dbServerSub": "Active MySQL Server",
+    "settings.companyIdentity": "Company Identity & Contact",
+    "settings.companyNameLabel":
+      "Company Name (Printed on all official letterheads)",
+    "settings.officialPhoneLabel": "Official Phone Number",
+    "settings.officialPhonePlaceholder": "e.g., (021) 1234567",
+    "settings.primaryEmailLabel": "Primary Email",
+    "settings.primaryEmailPlaceholder": "admin@company.com",
+    "settings.fullAddressLabel": "Full Address",
+    "settings.fullAddressPlaceholder":
+      "Enter full address including postal code...",
+    "settings.financialParamsTitle": "Default Financial Parameters",
+    "settings.vatRateLabel": "VAT Rate (Value Added Tax)",
+    "settings.vatRateDesc":
+      "This value will be used as the default when Sales creates quotations or Purchasing drafts orders, following the latest tax regulations.",
+    "settings.saving": "Saving...",
+    "settings.saveBtn": "Save System Settings",
+    "settings.swalLoadFailTitle": "Load Failed",
+    "settings.swalLoadFailText":
+      "Unable to retrieve system configuration from the server.",
+    "settings.swalSuccessTitle": "Success!",
+    "settings.swalSuccessText": "Company profile updated successfully!",
+    "settings.swalErrorTitle": "Action Failed!",
+    "settings.swalSaveFailText": "Failed to save settings.",
+
+    // --- USERS MANAGEMENT PAGE ---
+    "usersMgmt.title": "User List",
+    "usersMgmt.subtitle":
+      "Manage registered staff accounts and assign their role authorities.",
+    "usersMgmt.colName": "User Name",
+    "usersMgmt.colEmail": "Email Address (Login)",
+    "usersMgmt.colRole": "Active Role",
+    "usersMgmt.colAction": "Actions",
+    "usersMgmt.loading": "Loading user list...",
+    "usersMgmt.youBadge": "YOU",
+    "usersMgmt.editRoleTitle": "Change Role",
+    "usersMgmt.deleteAccountTitle": "Delete Account",
+    "usersMgmt.cantDeleteSelf": "You cannot delete your own account",
+    "usersMgmt.empty": "No registered users yet.",
+    "usersMgmt.modalRoleTitle": "Change Role",
+    "usersMgmt.selectNewRoleFor": "Select a new role for",
+    "usersMgmt.cancel": "Cancel",
+    "usersMgmt.applyRoleBtn": "Apply Role",
+    "usersMgmt.swalLoadFailText":
+      "Unable to retrieve user list from the server.",
+    "usersMgmt.swalDeniedTitle": "Access Denied",
+    "usersMgmt.swalAntiLockoutText":
+      "You are not allowed to demote your own account role (Anti-Lockout).",
+    "usersMgmt.swalRoleUpdated": "Permissions for {name} updated successfully!",
+    "usersMgmt.swalRoleUpdateFail": "Failed to update user role.",
+    "usersMgmt.swalDeleteTitle": "Delete User Account?",
+    "usersMgmt.swalDeleteHtml":
+      'WARNING: Are you sure you want to permanently delete account <b>"{name}"</b>?',
+    "usersMgmt.swalDeleteConfirm": "Yes, Delete Permanently!",
+    "usersMgmt.swalDeleteSuccess":
+      "User account has been permanently deleted from the ERP system.",
+    "usersMgmt.swalDeleteFail": "Failed to delete user account.",
+
+    // --- ROLE PERMISSIONS PAGE ---
+    "rolePerm.loading": "Loading permission matrix...",
+    "rolePerm.title": "Permission Matrix",
+    "rolePerm.subtitle":
+      "Configure menu access and action permissions (C / R / U / D) for each role.",
+    "rolePerm.colModule": "ERP Module / Menu",
+    "rolePerm.actionCreate": "Create (Add Data)",
+    "rolePerm.actionRead": "Read (View/Open Menu)",
+    "rolePerm.actionUpdate": "Update (Edit Data)",
+    "rolePerm.actionDelete": "Delete (Remove Data)",
+    "rolePerm.saveBtn": "Apply & Save Permissions",
+    "rolePerm.swalLoadFailText": "Unable to load permission matrix (RBAC).",
+    "rolePerm.swalSaveSuccess":
+      "Role Permission Matrix updated and applied successfully!",
+    "rolePerm.swalSaveFail": "Failed to save permission matrix.",
   },
 };
 
