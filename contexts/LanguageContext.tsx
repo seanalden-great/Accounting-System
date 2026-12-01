@@ -1371,6 +1371,51 @@ const translations: Record<Locale, Record<string, string>> = {
     "faq.swalErrorTitle": "Aksi Gagal!",
     "faq.swalSaveFail": "Gagal menyimpan FAQ.",
     "faq.swalDeleteFail": "Gagal menghapus FAQ.",
+
+    // --- PROFILE PAGE ---
+    "profile.loading": "Memuat pengaturan profil...",
+    "profile.title": "Pengaturan Profil",
+    "profile.subtitle":
+      "Kelola data personal, akses, dan kata sandi akun Anda",
+    "profile.personalInfo": "Informasi Personal",
+    "profile.fullNameLabel": "Nama Lengkap",
+    "profile.displayNameLabel": "Nama Panggilan (Display)",
+    "profile.phoneLabel": "Nomor Telepon / WA",
+    "profile.emailLabel": "Alamat Email",
+    "profile.emailPlaceholder": "email@contoh.com",
+    "profile.credentialsTitle": "Kredensial & Keamanan",
+    "profile.usernameLabel": "Username (Untuk Login)",
+    "profile.preferencesTitle": "Preferensi Sistem",
+    "profile.emailNotifTitle": "Terima Notifikasi Email",
+    "profile.emailNotifDesc":
+      "Izinkan sistem ERP mengirimkan pengingat (seperti tagihan jatuh tempo, butuh persetujuan, atau peringatan keamanan) langsung ke kotak masuk email Anda.",
+    "profile.changePassTitle":
+      "Ganti Kata Sandi (Kosongkan jika tidak ingin mengubah sandi)",
+    "profile.newPassPlaceholder": "Kata Sandi Baru (Min. 6 Karakter)",
+    "profile.confirmPassPlaceholder": "Ulangi Kata Sandi Baru",
+    "profile.loginHistoryTitle": "Aktivitas Login Anda Terakhir",
+    "profile.colDateTime": "Waktu & Tanggal",
+    "profile.colIpAddress": "Alamat IP (Jaringan)",
+    "profile.colDevice": "Perangkat & Browser",
+    "profile.unknownDevice": "Perangkat Tidak Dikenal",
+    "profile.emptyLogs":
+      "Mulai sesi berikutnya, aktivitas masuk Anda akan terekam di sini demi keamanan.",
+    "profile.securityNote":
+      "Sistem secara otomatis mendeteksi jaringan dan perangkat. Jika Anda melihat Alamat IP atau Perangkat asing yang mencurigakan di tabel ini, segera ganti kata sandi Anda pada kolom di atas!",
+    "profile.saving": "Menyimpan...",
+    "profile.saveBtn": "Simpan Perubahan Profil",
+    "profile.errDisplayNameRequired": "Nama Panggilan (Display) wajib diisi.",
+    "profile.errUsernameRequired": "Username wajib diisi.",
+    "profile.errPassMin": "Kata sandi baru minimal 6 karakter.",
+    "profile.errPassMismatch": "Konfirmasi kata sandi baru tidak cocok.",
+    "profile.errUpdateGeneric": "Gagal memperbarui profil. Coba lagi.",
+    "profile.swalLoadFailTitle": "Gagal Memuat Profil",
+    "profile.swalLoadFailText":
+      "Tidak dapat mengambil data profil dari server.",
+    "profile.swalSuccessTitle": "Berhasil!",
+    "profile.swalSuccessText": "Data profil dan keamanan berhasil diperbarui!",
+    "profile.swalErrorTitle": "Aksi Gagal!",
+    "profile.swalSaveFailText": "Gagal menyimpan perubahan profil.",
   },
   en: {
     // --- HEADER & QUICK PAY ---
@@ -2714,6 +2759,52 @@ const translations: Record<Locale, Record<string, string>> = {
     "faq.swalErrorTitle": "Action Failed!",
     "faq.swalSaveFail": "Failed to save FAQ.",
     "faq.swalDeleteFail": "Failed to delete FAQ.",
+
+    // --- PROFILE PAGE ---
+    "profile.loading": "Loading profile settings...",
+    "profile.title": "Profile Settings",
+    "profile.subtitle":
+      "Manage your personal details, access, and account password",
+    "profile.personalInfo": "Personal Information",
+    "profile.fullNameLabel": "Full Name",
+    "profile.displayNameLabel": "Display Name",
+    "profile.phoneLabel": "Phone / WhatsApp Number",
+    "profile.emailLabel": "Email Address",
+    "profile.emailPlaceholder": "email@example.com",
+    "profile.credentialsTitle": "Credentials & Security",
+    "profile.usernameLabel": "Username (For Login)",
+    "profile.preferencesTitle": "System Preferences",
+    "profile.emailNotifTitle": "Receive Email Notifications",
+    "profile.emailNotifDesc":
+      "Allow the ERP system to send reminders (such as due bills, pending approvals, or security alerts) directly to your email inbox.",
+    "profile.changePassTitle":
+      "Change Password (Leave blank if you do not wish to change it)",
+    "profile.newPassPlaceholder": "New Password (Min. 6 Characters)",
+    "profile.confirmPassPlaceholder": "Repeat New Password",
+    "profile.loginHistoryTitle": "Your Recent Login Activity",
+    "profile.colDateTime": "Date & Time",
+    "profile.colIpAddress": "IP Address (Network)",
+    "profile.colDevice": "Device & Browser",
+    "profile.unknownDevice": "Unknown Device",
+    "profile.emptyLogs":
+      "Starting from your next session, your login activity will be recorded here for security.",
+    "profile.securityNote":
+      "The system automatically detects your network and device. If you notice any unfamiliar IP Address or Device in this table, change your password immediately above!",
+    "profile.saving": "Saving...",
+    "profile.saveBtn": "Save Profile Changes",
+    "profile.errDisplayNameRequired": "Display Name is required.",
+    "profile.errUsernameRequired": "Username is required.",
+    "profile.errPassMin": "New password must be at least 6 characters.",
+    "profile.errPassMismatch": "New password confirmation does not match.",
+    "profile.errUpdateGeneric": "Failed to update profile. Please try again.",
+    "profile.swalLoadFailTitle": "Failed to Load Profile",
+    "profile.swalLoadFailText":
+      "Unable to retrieve profile data from the server.",
+    "profile.swalSuccessTitle": "Success!",
+    "profile.swalSuccessText":
+      "Profile and security settings updated successfully!",
+    "profile.swalErrorTitle": "Action Failed!",
+    "profile.swalSaveFailText": "Failed to save profile changes.",
   },
 };
 
