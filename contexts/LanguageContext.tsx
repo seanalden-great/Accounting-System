@@ -360,6 +360,45 @@ const translations: Record<Locale, Record<string, string>> = {
     "salesAging.statusBadDebt": "MACET ({days} Hari)",
     "salesAging.empty":
       "Hebat! Tidak ada piutang yang belum tertagih saat ini.",
+
+    // --- SALES INVOICE ---
+    "salesInvoice.title": "Invoice & Penerimaan Dana",
+    "salesInvoice.subtitle":
+      "Kelola pelunasan piutang pelanggan dan pembukuan jurnal bank",
+    "salesInvoice.receiveBtn": "Terima Pembayaran",
+    "salesInvoice.filterAll": "Semua",
+    "salesInvoice.filterUnpaid": "Belum Dibayar",
+    "salesInvoice.filterPaid": "Lunas",
+    "salesInvoice.colRefNo": "No. Referensi",
+    "salesInvoice.colCustomer": "Pelanggan",
+    "salesInvoice.colBank": "Bank Penerima",
+    "salesInvoice.colTotalBill": "Total Tagihan",
+    "salesInvoice.colStatus": "Status",
+    "salesInvoice.colAction": "Aksi",
+    "salesInvoice.loading": "Memuat data tagihan...",
+    "salesInvoice.empty": "Tidak ada data tagihan untuk filter ini.",
+    "salesInvoice.waitingPayment": "Menunggu Pembayaran",
+    "salesInvoice.statusUnpaid": "Belum Dibayar",
+    "salesInvoice.statusPaid": "Lunas",
+    "salesInvoice.notRecorded": "Tidak Tercatat",
+    "salesInvoice.payBtn": "Bayar",
+    "salesInvoice.confirmPayment":
+      "Catat pelunasan dan jurnal penerimaan bank?",
+    "salesInvoice.errPayment": "Gagal memproses pembayaran",
+    "salesInvoice.modalPayTitle": "Terima Pembayaran Invoice Penjualan",
+    "salesInvoice.selectDeliveryLabel":
+      "Pilih Pengiriman Barang (Piutang Menunggak)",
+    "salesInvoice.selectDeliveryPlaceholder":
+      "-- Pilih Dokumen Pengiriman Barang --",
+    "salesInvoice.selectBankLabel": "Simpan Dana ke Rekening (Kas/Bank)",
+    "salesInvoice.selectBankPlaceholder": "-- Pilih Rekening Penerima --",
+    "salesInvoice.cancel": "Batal",
+    "salesInvoice.submitPayBtn": "Terima Pembayaran & Jurnal",
+    "salesInvoice.modalDetailTitle": "Rincian Tagihan:",
+    "salesInvoice.colProduct": "Produk",
+    "salesInvoice.colQty": "Qty",
+    "salesInvoice.colSellPrice": "Harga Jual",
+    "salesInvoice.colSubtotal": "Subtotal",
   },
   en: {
     // --- HEADER & QUICK PAY ---
@@ -712,6 +751,44 @@ const translations: Record<Locale, Record<string, string>> = {
     "salesAging.statusLate": "Late {days} Days",
     "salesAging.statusBadDebt": "BAD DEBT ({days} Days)",
     "salesAging.empty": "Great! There are no outstanding receivables right now.",
+
+    // --- SALES INVOICE ---
+    "salesInvoice.title": "Invoices & Payment Receipts",
+    "salesInvoice.subtitle":
+      "Manage customer receivable settlements and bank journal entries",
+    "salesInvoice.receiveBtn": "Receive Payment",
+    "salesInvoice.filterAll": "All",
+    "salesInvoice.filterUnpaid": "Unpaid",
+    "salesInvoice.filterPaid": "Paid",
+    "salesInvoice.colRefNo": "Reference No.",
+    "salesInvoice.colCustomer": "Customer",
+    "salesInvoice.colBank": "Receiving Bank",
+    "salesInvoice.colTotalBill": "Total Amount",
+    "salesInvoice.colStatus": "Status",
+    "salesInvoice.colAction": "Actions",
+    "salesInvoice.loading": "Loading invoice data...",
+    "salesInvoice.empty": "No invoice data for this filter.",
+    "salesInvoice.waitingPayment": "Awaiting Payment",
+    "salesInvoice.statusUnpaid": "Unpaid",
+    "salesInvoice.statusPaid": "Paid",
+    "salesInvoice.notRecorded": "Not Recorded",
+    "salesInvoice.payBtn": "Pay",
+    "salesInvoice.confirmPayment":
+      "Record settlement and post bank receipt journal?",
+    "salesInvoice.errPayment": "Failed to process payment",
+    "salesInvoice.modalPayTitle": "Receive Sales Invoice Payment",
+    "salesInvoice.selectDeliveryLabel":
+      "Select Delivery (Outstanding Receivable)",
+    "salesInvoice.selectDeliveryPlaceholder": "-- Select Delivery Document --",
+    "salesInvoice.selectBankLabel": "Deposit Funds to Account (Cash/Bank)",
+    "salesInvoice.selectBankPlaceholder": "-- Select Receiving Account --",
+    "salesInvoice.cancel": "Cancel",
+    "salesInvoice.submitPayBtn": "Receive Payment & Post Journal",
+    "salesInvoice.modalDetailTitle": "Invoice Details:",
+    "salesInvoice.colProduct": "Product",
+    "salesInvoice.colQty": "Qty",
+    "salesInvoice.colSellPrice": "Unit Price",
+    "salesInvoice.colSubtotal": "Subtotal",
   },
 };
 
