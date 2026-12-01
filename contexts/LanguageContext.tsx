@@ -1083,7 +1083,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "account.successCreate": "Akun berhasil ditambahkan",
     "account.successDelete": "Akun berhasil dihapus",
     "account.confirmDelete":
-    "Hapus akun [{code}] {name} secara permanen?\n\nPerhatian: Akun yang sudah memiliki riwayat jurnal tidak dapat dihapus.",
+      "Hapus akun [{code}] {name} secara permanen?\n\nPerhatian: Akun yang sudah memiliki riwayat jurnal tidak dapat dihapus.",
 
     // --- CONTACTS PAGE ---
     "contact.title": "Buku Kontak",
@@ -1191,6 +1191,60 @@ const translations: Record<Locale, Record<string, string>> = {
       "Menghitung slip gaji, potongan BPJS & absensi, serta membuat jurnal otomatis.",
     "payroll.swalProcessSuccessTitle": "Penggajian Berhasil!",
     "payroll.swalProcessFailTitle": "Proses Gagal!",
+
+    // --- FINANCIAL REPORT PAGE ---
+    "report.loading": "Menyusun laporan keuangan...",
+    "report.errLoad": "Gagal memuat data laporan keuangan dari server.",
+    "report.profitLossTitle": "Laporan Laba Rugi",
+    "report.balanceSheetTitle": "Neraca Keuangan (Balance Sheet)",
+    "report.cashFlowTitle": "Laporan Arus Kas (Cash Flow)",
+    "report.revenue": "Pendapatan",
+    "report.totalRevenue": "Total Pendapatan",
+    "report.detailBtn": "Detail",
+    "report.cogs": "Harga Pokok Penjualan (HPP)",
+    "report.totalCogs": "Total HPP",
+    "report.grossProfit": "LABA KOTOR",
+    "report.operatingExpenses": "Beban Operasional",
+    "report.totalExpenses": "Total Beban",
+    "report.netProfitLoss": "LABA (RUGI) BERSIH",
+    "report.assetsHeading": "AKTIVA (Harta)",
+    "report.totalAssets": "TOTAL AKTIVA",
+    "report.liabilitiesEquityHeading": "PASIVA (Kewajiban & Modal)",
+    "report.liabilities": "Kewajiban (Utang)",
+    "report.equity": "Modal Ekuitas",
+    "report.currentYearEarnings": "Laba Berjalan (Tahun Ini)",
+    "report.totalLiabilitiesEquity": "TOTAL PASIVA",
+    "report.unbalancedTooltip": "Terdapat selisih saldo yang belum seimbang!",
+    "report.cfOperatingTitle": "Arus Kas dari Aktivitas Operasi",
+    "report.cfOperatingIn":
+      "Penerimaan Kas dari Pelanggan & Pendapatan Lain",
+    "report.cfOperatingOut":
+      "Pembayaran Kas ke Pemasok & Biaya Operasional",
+    "report.cfNetOperating":
+      "Kas Bersih yang Diperoleh dari Aktivitas Operasi",
+    "report.cfInvestingTitle": "Arus Kas dari Aktivitas Investasi",
+    "report.cfInvestingIn": "Penerimaan dari Penjualan Aset Tetap",
+    "report.cfInvestingOut": "Pembayaran untuk Pembelian Aset Tetap Baru",
+    "report.cfNetInvesting":
+      "Kas Bersih yang Digunakan untuk Aktivitas Investasi",
+    "report.cfFinancingTitle": "Arus Kas dari Aktivitas Pendanaan",
+    "report.cfFinancingIn": "Penerimaan dari Setoran Modal / Pinjaman Bank",
+    "report.cfFinancingOut": "Pembayaran Dividen / Pelunasan Hutang Bank",
+    "report.cfNetFinancing":
+      "Kas Bersih yang Diperoleh dari Aktivitas Pendanaan",
+    "report.cfNetIncrease": "KENAIKAN (PENURUNAN) KAS BERSIH",
+    "report.modalRevenueTitle": "Rincian Transaksi Pendapatan",
+    "report.colDate": "Tanggal",
+    "report.colSettledDesc": "Uraian Transaksi Lunas",
+    "report.colAccountNo": "No. Akun",
+    "report.colRecognizedAmount": "Nominal Diakui",
+    "report.emptyRevenueDetail":
+      "Belum ada rincian transaksi pendapatan yang tercatat.",
+    "report.modalCogsTitle": "Rincian Pemotongan HPP (Barang Keluar)",
+    "report.colDeliveryDesc": "Uraian Pengiriman Surat Jalan",
+    "report.colCogsExpense": "Beban HPP",
+    "report.emptyCogsDetail":
+      "Belum ada rincian pemotongan HPP yang tercatat.",
   },
   en: {
     // --- HEADER & QUICK PAY ---
@@ -2093,7 +2147,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "fixedAsset.swalDepLoadingText":
       "Calculating depreciation and posting to the General Ledger.",
     "fixedAsset.swalExportFailTitle": "Export Failed!",
-    
+
     // --- JOURNALS (BANK MUTATIONS) ---
     "journals.title": "Bank Account Mutations",
     "journals.selectAccountPlaceholder": "-- Select Account --",
@@ -2254,7 +2308,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "account.successCreate": "Account added successfully",
     "account.successDelete": "Account deleted successfully",
     "account.confirmDelete":
-    "Permanently delete account [{code}] {name}?\n\nNote: Accounts with existing journal history cannot be deleted.",
+      "Permanently delete account [{code}] {name}?\n\nNote: Accounts with existing journal history cannot be deleted.",
 
     // --- CONTACTS PAGE ---
     "contact.title": "Contact Book",
@@ -2362,6 +2416,53 @@ const translations: Record<Locale, Record<string, string>> = {
       "Calculating payslips, BPJS & absence deductions, and posting automatic journals.",
     "payroll.swalProcessSuccessTitle": "Payroll Completed!",
     "payroll.swalProcessFailTitle": "Process Failed!",
+
+    // --- FINANCIAL REPORT PAGE ---
+    "report.loading": "Compiling financial report...",
+    "report.errLoad": "Failed to load financial report data from the server.",
+    "report.profitLossTitle": "Profit & Loss Statement",
+    "report.balanceSheetTitle": "Balance Sheet",
+    "report.cashFlowTitle": "Cash Flow Statement",
+    "report.revenue": "Revenue",
+    "report.totalRevenue": "Total Revenue",
+    "report.detailBtn": "Details",
+    "report.cogs": "Cost of Goods Sold (COGS)",
+    "report.totalCogs": "Total COGS",
+    "report.grossProfit": "GROSS PROFIT",
+    "report.operatingExpenses": "Operating Expenses",
+    "report.totalExpenses": "Total Expenses",
+    "report.netProfitLoss": "NET PROFIT (LOSS)",
+    "report.assetsHeading": "ASSETS",
+    "report.totalAssets": "TOTAL ASSETS",
+    "report.liabilitiesEquityHeading": "LIABILITIES & EQUITY",
+    "report.liabilities": "Liabilities",
+    "report.equity": "Equity",
+    "report.currentYearEarnings": "Current Year Earnings",
+    "report.totalLiabilitiesEquity": "TOTAL LIABILITIES & EQUITY",
+    "report.unbalancedTooltip": "There is an unbalanced account difference!",
+    "report.cfOperatingTitle": "Cash Flows from Operating Activities",
+    "report.cfOperatingIn": "Cash Receipts from Customers & Other Income",
+    "report.cfOperatingOut": "Cash Paid to Suppliers & Operating Expenses",
+    "report.cfNetOperating": "Net Cash Provided by Operating Activities",
+    "report.cfInvestingTitle": "Cash Flows from Investing Activities",
+    "report.cfInvestingIn": "Proceeds from Sale of Fixed Assets",
+    "report.cfInvestingOut": "Payments for Purchase of New Fixed Assets",
+    "report.cfNetInvesting": "Net Cash Used in Investing Activities",
+    "report.cfFinancingTitle": "Cash Flows from Financing Activities",
+    "report.cfFinancingIn": "Proceeds from Capital Contributions / Bank Loans",
+    "report.cfFinancingOut": "Dividend Payments / Bank Loan Repayments",
+    "report.cfNetFinancing": "Net Cash Provided by Financing Activities",
+    "report.cfNetIncrease": "NET INCREASE (DECREASE) IN CASH",
+    "report.modalRevenueTitle": "Revenue Transaction Details",
+    "report.colDate": "Date",
+    "report.colSettledDesc": "Settled Transaction Description",
+    "report.colAccountNo": "Account No.",
+    "report.colRecognizedAmount": "Recognized Amount",
+    "report.emptyRevenueDetail": "No revenue transaction details recorded yet.",
+    "report.modalCogsTitle": "COGS Deduction Details (Outbound Goods)",
+    "report.colDeliveryDesc": "Delivery Note Description",
+    "report.colCogsExpense": "COGS Expense",
+    "report.emptyCogsDetail": "No COGS deduction details recorded yet.",
   },
 };
 
