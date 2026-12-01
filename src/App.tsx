@@ -285,11 +285,11 @@ export default function App() {
             <Route path="/" element={<Layout />}>
               <Route index element={<Dashboard />} />
               <Route path="accounts" element={<AccountPage />} />
-              <Route path="journals" element={<Journals />} />
+              {/* <Route path="journals" element={<Journals />} /> */}
               <Route path="produk" element={<ProductPage />} />
               <Route path="produk/:id" element={<ProductDetailPage />} />
               <Route path="categories" element={<CategoryPage />} />
-              <Route path="categories" element={<CategoryPage />} />
+              {/* <Route path="categories" element={<CategoryPage />} /> */}
               <Route path="contacts" element={<ContactPage />} />
 
               {/* Pembelian */}
@@ -307,16 +307,16 @@ export default function App() {
               <Route path="sales/aging" element={<SalesAgingPage />} />
 
               {/* Laporan Keuangan */}
-              <Route path="reports/profit-loss" element={<FinancialReportPage />} />
+              {/* <Route path="reports/profit-loss" element={<FinancialReportPage />} />
               <Route path="reports/balance-sheet" element={<FinancialReportPage />} />
-              <Route path="reports/cash-flow" element={<FinancialReportPage />} />
+              <Route path="reports/cash-flow" element={<FinancialReportPage />} /> */}
 
               {/* Operasional & Pengaturan */}
               <Route path="expenses" element={<ExpensePage />} />
               <Route path="inventory" element={<InventoryPage />} />
               <Route path="warehouses" element={<WarehousesPage />} />
               <Route path="fixed-assets" element={<FixedAssetPage />} />
-              <Route path="settings" element={<SettingPage />} />
+              {/* <Route path="settings" element={<SettingPage />} /> */}
               <Route path="faq" element={<FAQPage />} />
 
               <Route path="approvals" element={<ApprovalsPage />} />
