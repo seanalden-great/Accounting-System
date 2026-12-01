@@ -306,6 +306,667 @@
 //   );
 // }
 
+// // src/pages/SalesOrderPage.tsx
+// import { useEffect, useState, useCallback, type FormEvent } from "react";
+// import {
+//   ShoppingBag,
+//   Download,
+//   Plus,
+//   Eye,
+//   CheckCircle,
+//   XCircle,
+//   ArrowRightCircle,
+//   Trash2,
+//   X,
+//   Check,
+//   Clock,
+//   FileText,
+//   CornerDownLeft,
+// } from "lucide-react";
+
+// type Contact = { id: number; name: string; type?: string; address?: string };
+// type Product = { sku: string; name: string; sell_price: number; stock: number };
+// type SaleItem = {
+//   id: number;
+//   product_sku: string;
+//   quantity: number;
+//   price: number;
+//   tax_rate: number;
+//   tax_amount: number;
+//   sub_total: number;
+//   product?: Product;
+// };
+// type Sale = {
+//   id: number;
+//   date: string;
+//   due_date: string;
+//   reference_no: string;
+//   status: string;
+//   total: number;
+//   total_tax: number;
+//   notes: string;
+//   contact?: Contact;
+//   items?: SaleItem[];
+// };
+// type RowForm = {
+//   product_sku: string;
+//   quantity: number;
+//   price: number;
+//   tax_rate: number;
+// };
+
+// const API_BASE = import.meta.env.VITE_API_URL || "/api";
+// const formatRp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
+// const formatDate = (s: string) => {
+//   const d = new Date(s);
+//   return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString("id-ID");
+// };
+
+// export default function SalesOrderPage() {
+//   const [sales, setSales] = useState<Sale[]>([]);
+//   const [nextDocNumber, setNextDocNumber] = useState("");
+//   const [customers, setCustomers] = useState<Contact[]>([]);
+//   const [products, setProducts] = useState<Product[]>([]);
+//   const [loading, setLoading] = useState(true);
+
+//   const [detailSale, setDetailSale] = useState<Sale | null>(null);
+//   const [showSoModal, setShowSoModal] = useState(false);
+
+//   // Form SO
+//   const today = new Date().toISOString().split("T")[0];
+//   const [contactId, setContactId] = useState("");
+//   const [date, setDate] = useState(today);
+//   const [dueDate, setDueDate] = useState(today);
+//   const [rows, setRows] = useState<RowForm[]>([
+//     { product_sku: "", quantity: 1, price: 0, tax_rate: 12 },
+//   ]);
+//   const [submitting, setSubmitting] = useState(false);
+
+//   const authHeaders = (): HeadersInit => {
+//     const token = localStorage.getItem("token");
+//     return {
+//       Accept: "application/json",
+//       "Content-Type": "application/json",
+//       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+//     };
+//   };
+
+//   const fetchAll = useCallback(async () => {
+//     setLoading(true);
+//     try {
+//       const [sRes, cRes, pRes] = await Promise.all([
+//         fetch(`${API_BASE}/sales`, { headers: authHeaders() }),
+//         fetch(`${API_BASE}/contacts`, { headers: authHeaders() }),
+//         fetch(`${API_BASE}/products`, { headers: authHeaders() }),
+//       ]);
+//       const sJson = await sRes.json();
+//       const cJson = await cRes.json();
+//       const pJson = await pRes.json();
+
+//       setSales(sJson.data || []);
+//       setNextDocNumber(sJson.nextDocNumber || "");
+//       const allContacts: Contact[] = cJson.data || [];
+//       setCustomers(allContacts.filter((c) => !c.type || c.type === "Customer"));
+//       setProducts(pJson.data || []);
+//     } finally {
+//       setLoading(false);
+//     }
+//   }, []);
+
+//   useEffect(() => {
+//     fetchAll();
+//   }, [fetchAll]);
+
+//   const updateRow = (idx: number, patch: Partial<RowForm>) => {
+//     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+//   };
+
+//   const calcRowSub = (r: RowForm) => {
+//     const dpp = r.quantity * r.price;
+//     return dpp + dpp * (r.tax_rate / 100);
+//   };
+
+//   const grandTotal = rows.reduce((sum, r) => sum + calcRowSub(r), 0);
+
+//   const handleSaveSale = async (e: FormEvent, action: "so" | "quotation") => {
+//     e.preventDefault();
+//     if (!contactId || rows.some((r) => !r.product_sku)) {
+//       alert("Lengkapi pelanggan dan produk terlebih dahulu.");
+//       return;
+//     }
+
+//     setSubmitting(true);
+//     try {
+//       const res = await fetch(`${API_BASE}/sales`, {
+//         method: "POST",
+//         headers: authHeaders(),
+//         body: JSON.stringify({
+//           date,
+//           due_date: dueDate,
+//           contact_id: Number(contactId),
+//           action,
+//           items: rows,
+//         }),
+//       });
+//       const json = await res.json();
+//       if (!res.ok) throw new Error(json.error || "Gagal menyimpan SO");
+//       alert(json.message);
+//       setShowSoModal(false);
+//       setContactId("");
+//       setRows([{ product_sku: "", quantity: 1, price: 0, tax_rate: 12 }]);
+//       await fetchAll();
+//     } catch (err) {
+//       alert(err instanceof Error ? err.message : "Terjadi kesalahan");
+//     } finally {
+//       setSubmitting(false);
+//     }
+//   };
+
+//   const handleAction = async (
+//     id: number,
+//     endpoint: "convert" | "approve" | "reject",
+//     confirmMsg: string
+//   ) => {
+//     if (!window.confirm(confirmMsg)) return;
+//     const res = await fetch(`${API_BASE}/sales/${id}/${endpoint}`, {
+//       method: "POST",
+//       headers: authHeaders(),
+//     });
+//     const json = await res.json();
+//     if (!res.ok) {
+//       alert(json.error || "Gagal memproses aksi");
+//       return;
+//     }
+//     alert(json.message);
+//     await fetchAll();
+//   };
+
+//   // Ekspor CSV e-Faktur DJP di client
+//   const handleExportEfaktur = () => {
+//     const taxable = sales.filter((s) => s.status !== "Pesanan" && s.total_tax > 0);
+//     const lines: string[] = [
+//       "FK,KD_JENIS_TRANSAKSI,FG_PENGGANTI,NOMOR_FAKTUR,MASA_PAJAK,TAHUN_PAJAK,TANGGAL_FAKTUR,NPWP,NAMA,ALAMAT_LENGKAP,JUMLAH_DPP,JUMLAH_PPN,JUMLAH_PPNBM,ID_KETERANGAN_TAMBAHAN,FG_UANG_MUKA,UANG_MUKA_DPP,UANG_MUKA_PPN,UANG_MUKA_PPNBM,REFERENSI",
+//       "OF,KODE_OBJEK,NAMA,HARGA_SATUAN,JUMLAH_BARANG,TOTAL_HARGA,DISKON,DPP,PPN,TARIF_PPNBM,PPNBM",
+//     ];
+//     taxable.forEach((s) => {
+//       const d = new Date(s.date);
+//       const dpp = s.total - s.total_tax;
+//       lines.push(
+//         `FK,01,0,${(s.reference_no || "").replace(/\//g, "")},${d.getMonth() + 1},${d.getFullYear()},${formatDate(s.date)},00.000.000.0-000.000,"${s.contact?.name || "-"}","${s.contact?.address || "-"}",${dpp},${s.total_tax},0,,0,0,0,0,${s.reference_no}`
+//       );
+//       (s.items || []).forEach((it) => {
+//         if (it.tax_rate > 0) {
+//           const dppItem = it.quantity * it.price;
+//           lines.push(
+//             `OF,${it.product_sku},"${it.product?.name || it.product_sku}",${it.price},${it.quantity},${dppItem},0,${dppItem},${it.tax_amount},0,0`
+//           );
+//         }
+//       });
+//     });
+
+//     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+//     const url = URL.createObjectURL(blob);
+//     const a = document.createElement("a");
+//     a.href = url;
+//     a.download = `eFaktur_Keluaran_${today.replace(/-/g, "")}.csv`;
+//     a.click();
+//     URL.revokeObjectURL(url);
+//   };
+
+//   return (
+//     <div className="space-y-6 pb-10 text-slate-800">
+//       {/* HEADER */}
+//       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+//         <div>
+//           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
+//             <ShoppingBag className="text-indigo-600 w-7 h-7" /> Pesanan Penjualan (SO)
+//           </h1>
+//           <p className="text-slate-500 mt-1">
+//             Buat dokumen pesanan barang dari Pelanggan (Customer)
+//           </p>
+//         </div>
+
+//         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+//           <button
+//             type="button"
+//             onClick={handleExportEfaktur}
+//             className="w-full sm:w-auto bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-2.5 rounded-lg font-bold text-sm transition-colors shadow-sm flex items-center justify-center gap-2"
+//           >
+//             <Download className="w-4 h-4" /> Ekspor e-Faktur DJP
+//           </button>
+//           <button
+//             type="button"
+//             onClick={() => setShowSoModal(true)}
+//             className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg font-bold text-sm shadow-sm transition-colors flex items-center justify-center gap-2"
+//           >
+//             <Plus className="w-4 h-4" /> Buat SO Baru
+//           </button>
+//         </div>
+//       </div>
+
+//       {/* TABEL SO */}
+//       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+//         <div className="overflow-x-auto">
+//           <table className="w-full text-left border-collapse min-w-[900px]">
+//             <thead className="bg-slate-50 border-b border-slate-200">
+//               <tr>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Tanggal</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">No. Referensi</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Pelanggan</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600">Jatuh Tempo</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-right">Total Penjualan</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-center">Status</th>
+//                 <th className="p-4 text-sm font-semibold text-slate-600 text-center">Aksi</th>
+//               </tr>
+//             </thead>
+//             <tbody>
+//               {loading ? (
+//                 <tr>
+//                   <td colSpan={7} className="p-10 text-center text-slate-500 animate-pulse">
+//                     Memuat data pesanan penjualan...
+//                   </td>
+//                 </tr>
+//               ) : sales.length > 0 ? (
+//                 sales.map((so) => (
+//                   <tr key={so.id} className="border-b border-slate-100 hover:bg-slate-50">
+//                     <td className="p-4 text-sm text-slate-700">{formatDate(so.date)}</td>
+//                     <td className="p-4 text-sm font-bold text-slate-800">{so.reference_no || "-"}</td>
+//                     <td className="p-4 text-sm font-medium text-indigo-700">{so.contact?.name || "-"}</td>
+//                     <td className="p-4 text-sm">
+//                       <span className="px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium border border-slate-200">
+//                         {so.due_date ? formatDate(so.due_date) : "-"}
+//                       </span>
+//                     </td>
+//                     <td className="p-4 text-sm font-bold text-slate-800 text-right">
+//                       {formatRp(so.total)}
+//                     </td>
+//                     <td className="p-4 text-center">
+//                       {so.status === "Penawaran" ? (
+//                         <span className="px-3 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-xs font-bold inline-flex items-center gap-1">
+//                           <FileText className="w-3 h-3" /> Penawaran
+//                         </span>
+//                       ) : so.status === "Menunggu Persetujuan" ? (
+//                         <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
+//                           <Clock className="w-3 h-3" /> Menunggu
+//                         </span>
+//                       ) : so.status === "Pesanan" ? (
+//                         <span className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
+//                           <Check className="w-3 h-3" /> Disetujui
+//                         </span>
+//                       ) : so.status === "Ditolak" ? (
+//                         <span className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold line-through">
+//                           Ditolak
+//                         </span>
+//                       ) : so.status === "Diretur" ? (
+//                         <span className="px-3 py-1 bg-rose-100 text-rose-800 rounded-full text-xs font-bold inline-flex items-center gap-1">
+//                           <CornerDownLeft className="w-3 h-3" /> Diretur
+//                         </span>
+//                       ) : (
+//                         <span className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
+//                           {so.status}
+//                         </span>
+//                       )}
+//                     </td>
+//                     <td className="p-4 text-center">
+//                       <div className="flex justify-center items-center gap-2">
+//                         <button
+//                           type="button"
+//                           onClick={() => setDetailSale(so)}
+//                           title="Lihat Detail Barang"
+//                           className="text-indigo-600 hover:bg-indigo-50 p-2 rounded-lg border border-transparent hover:border-indigo-200"
+//                         >
+//                           <Eye className="w-4 h-4" />
+//                         </button>
+
+//                         {so.status === "Penawaran" && (
+//                           <button
+//                             type="button"
+//                             onClick={() =>
+//                               handleAction(
+//                                 so.id,
+//                                 "convert",
+//                                 "Konversi draf Penawaran ini menjadi Pesanan Penjualan (SO)?"
+//                               )
+//                             }
+//                             title="Konversi ke SO"
+//                             className="text-indigo-600 hover:bg-indigo-50 p-2 rounded-lg border border-transparent hover:border-indigo-200"
+//                           >
+//                             <ArrowRightCircle className="w-4 h-4" />
+//                           </button>
+//                         )}
+
+//                         {so.status === "Menunggu Persetujuan" && (
+//                           <>
+//                             <button
+//                               type="button"
+//                               onClick={() =>
+//                                 handleAction(so.id, "approve", "Setujui Pesanan Penjualan (SO) ini?")
+//                               }
+//                               title="Setujui SO"
+//                               className="text-emerald-600 hover:bg-emerald-50 p-2 rounded-lg"
+//                             >
+//                               <CheckCircle className="w-4 h-4" />
+//                             </button>
+//                             <button
+//                               type="button"
+//                               onClick={() =>
+//                                 handleAction(so.id, "reject", "Tolak Pesanan Penjualan (SO) ini?")
+//                               }
+//                               title="Tolak SO"
+//                               className="text-red-500 hover:bg-red-50 p-2 rounded-lg"
+//                             >
+//                               <XCircle className="w-4 h-4" />
+//                             </button>
+//                           </>
+//                         )}
+//                       </div>
+//                     </td>
+//                   </tr>
+//                 ))
+//               ) : (
+//                 <tr>
+//                   <td colSpan={7} className="p-10 text-center text-slate-500">
+//                     Belum ada dokumen pesanan penjualan.
+//                   </td>
+//                 </tr>
+//               )}
+//             </tbody>
+//           </table>
+//         </div>
+//       </div>
+
+//       {/* MODAL DETAIL */}
+//       {detailSale && (
+//         <div
+//           className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+//           onClick={() => setDetailSale(null)}
+//         >
+//           <div
+//             onClick={(e) => e.stopPropagation()}
+//             className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh] border-t-4 border-indigo-600"
+//           >
+//             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
+//               <h3 className="text-xl font-bold text-slate-800">
+//                 Rincian Dokumen: {detailSale.reference_no || `#${detailSale.id}`}
+//               </h3>
+//               <button
+//                 type="button"
+//                 onClick={() => setDetailSale(null)}
+//                 className="text-slate-400 hover:text-red-500 bg-white rounded-full p-1 shadow-sm"
+//               >
+//                 <X className="w-5 h-5" />
+//               </button>
+//             </div>
+//             <div className="p-6 overflow-y-auto">
+//               <div className="grid grid-cols-2 gap-4 mb-6">
+//                 <div>
+//                   <p className="text-xs text-slate-500 font-semibold mb-1">Pelanggan / Customer</p>
+//                   <p className="font-bold text-slate-800 text-lg">{detailSale.contact?.name || "-"}</p>
+//                 </div>
+//                 <div className="text-right">
+//                   <p className="text-xs text-slate-500 font-semibold mb-1">Tanggal Pesanan</p>
+//                   <p className="font-bold text-slate-800 text-lg">{formatDate(detailSale.date)}</p>
+//                 </div>
+//               </div>
+//               <div className="overflow-x-auto border border-slate-300 rounded-lg">
+//                 <table className="w-full text-left border-collapse">
+//                   <thead className="bg-slate-100 text-slate-700">
+//                     <tr>
+//                       <th className="p-3 border-b text-sm font-semibold">Produk</th>
+//                       <th className="p-3 border-b text-sm font-semibold text-center">Qty</th>
+//                       <th className="p-3 border-b text-sm font-semibold text-right">Harga Jual</th>
+//                       <th className="p-3 border-b text-sm font-semibold text-right">Subtotal</th>
+//                     </tr>
+//                   </thead>
+//                   <tbody>
+//                     {(detailSale.items || []).map((item) => (
+//                       <tr key={item.id} className="border-b border-slate-100">
+//                         <td className="p-3 text-sm font-medium text-slate-800">
+//                           {item.product?.name || item.product_sku}
+//                         </td>
+//                         <td className="p-3 text-sm text-center font-bold text-slate-700">
+//                           {item.quantity.toLocaleString("id-ID")}
+//                         </td>
+//                         <td className="p-3 text-sm text-right text-slate-600">{formatRp(item.price)}</td>
+//                         <td className="p-3 text-sm text-right font-bold text-slate-800">
+//                           {formatRp(item.sub_total)}
+//                         </td>
+//                       </tr>
+//                     ))}
+//                   </tbody>
+//                   <tfoot>
+//                     <tr className="bg-slate-50">
+//                       <th colSpan={3} className="p-3 text-right font-bold text-slate-600 uppercase">
+//                         Grand Total Penjualan
+//                       </th>
+//                       <th className="p-3 text-right font-black text-indigo-700 text-lg">
+//                         {formatRp(detailSale.total)}
+//                       </th>
+//                     </tr>
+//                   </tfoot>
+//                 </table>
+//               </div>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* MODAL BUAT SO BARU */}
+//       {showSoModal && (
+//         <div
+//           className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+//           onClick={() => setShowSoModal(false)}
+//         >
+//           <div
+//             onClick={(e) => e.stopPropagation()}
+//             className="bg-white rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[95vh] border-t-4 border-indigo-600"
+//           >
+//             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
+//               <h3 className="text-xl font-bold text-slate-800">Buat Pesanan Penjualan Baru</h3>
+//               <button
+//                 type="button"
+//                 onClick={() => setShowSoModal(false)}
+//                 className="text-slate-400 hover:text-red-500 bg-white rounded-full p-1 shadow-sm"
+//               >
+//                 <X className="w-5 h-5" />
+//               </button>
+//             </div>
+
+//             <form className="flex flex-col flex-1 overflow-hidden">
+//               <div className="p-6 overflow-y-auto flex-1 space-y-6">
+//                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+//                   <div className="lg:col-span-2">
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">
+//                       Pilih Pelanggan
+//                     </label>
+//                     <select
+//                       required
+//                       value={contactId}
+//                       onChange={(e) => setContactId(e.target.value)}
+//                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
+//                     >
+//                       <option value="">-- Pilih Customer --</option>
+//                       {customers.map((c) => (
+//                         <option key={c.id} value={c.id}>
+//                           {c.name}
+//                         </option>
+//                       ))}
+//                     </select>
+//                   </div>
+//                   <div>
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">Tanggal SO</label>
+//                     <input
+//                       type="date"
+//                       required
+//                       value={date}
+//                       onChange={(e) => setDate(e.target.value)}
+//                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
+//                     />
+//                   </div>
+//                   <div>
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">Jatuh Tempo</label>
+//                     <input
+//                       type="date"
+//                       required
+//                       value={dueDate}
+//                       onChange={(e) => setDueDate(e.target.value)}
+//                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
+//                     />
+//                   </div>
+//                   <div>
+//                     <label className="block text-sm font-semibold text-slate-700 mb-1">No. Referensi</label>
+//                     <input
+//                       type="text"
+//                       value={nextDocNumber}
+//                       disabled
+//                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-slate-100 text-slate-500 font-bold text-center"
+//                     />
+//                   </div>
+//                 </div>
+
+//                 <div>
+//                   <div className="flex justify-between items-center mb-3">
+//                     <h4 className="font-bold text-slate-800">Detail Pesanan Barang</h4>
+//                     <button
+//                       type="button"
+//                       onClick={() =>
+//                         setRows((prev) => [
+//                           ...prev,
+//                           { product_sku: "", quantity: 1, price: 0, tax_rate: 12 },
+//                         ])
+//                       }
+//                       className="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1"
+//                     >
+//                       <Plus className="w-3.5 h-3.5" /> Tambah Baris
+//                     </button>
+//                   </div>
+
+//                   <div className="overflow-x-auto">
+//                     <table className="w-full text-left border-collapse border border-slate-300 min-w-[700px]">
+//                       <thead className="bg-slate-100 text-slate-700">
+//                         <tr>
+//                           <th className="p-2 border text-sm font-semibold">Produk</th>
+//                           <th className="p-2 border text-sm font-semibold w-24">Qty</th>
+//                           <th className="p-2 border text-sm font-semibold w-36">Harga Jual</th>
+//                           <th className="p-2 border text-sm font-semibold w-24 text-center">PPN</th>
+//                           <th className="p-2 border text-sm font-semibold w-36 text-right">Subtotal</th>
+//                           <th className="p-2 border w-12"></th>
+//                         </tr>
+//                       </thead>
+//                       <tbody>
+//                         {rows.map((r, idx) => (
+//                           <tr key={idx} className="hover:bg-slate-50">
+//                             <td className="p-1.5 border">
+//                               <select
+//                                 required
+//                                 value={r.product_sku}
+//                                 onChange={(e) => {
+//                                   const prod = products.find((p) => p.sku === e.target.value);
+//                                   updateRow(idx, {
+//                                     product_sku: e.target.value,
+//                                     price: prod ? prod.sell_price : 0,
+//                                   });
+//                                 }}
+//                                 className="w-full p-1.5 text-sm bg-white text-slate-800 outline-none"
+//                               >
+//                                 <option value="">Pilih Produk...</option>
+//                                 {products.map((p) => (
+//                                   <option key={p.sku} value={p.sku}>
+//                                     [{p.sku}] {p.name} (Stok: {p.stock})
+//                                   </option>
+//                                 ))}
+//                               </select>
+//                             </td>
+//                             <td className="p-1.5 border">
+//                               <input
+//                                 type="number"
+//                                 min={1}
+//                                 value={r.quantity}
+//                                 onChange={(e) =>
+//                                   updateRow(idx, { quantity: Math.max(1, Number(e.target.value)) })
+//                                 }
+//                                 className="w-full p-1.5 text-sm text-center font-bold outline-none"
+//                               />
+//                             </td>
+//                             <td className="p-1.5 border">
+//                               <input
+//                                 type="number"
+//                                 min={0}
+//                                 value={r.price}
+//                                 onChange={(e) => updateRow(idx, { price: Number(e.target.value) })}
+//                                 className="w-full p-1.5 text-sm text-right outline-none"
+//                               />
+//                             </td>
+//                             <td className="p-1.5 border text-center">
+//                               <select
+//                                 value={r.tax_rate}
+//                                 onChange={(e) => updateRow(idx, { tax_rate: Number(e.target.value) })}
+//                                 className="w-full p-1.5 text-xs font-bold text-emerald-600 text-center outline-none"
+//                               >
+//                                 <option value={0}>0%</option>
+//                                 <option value={11}>11%</option>
+//                                 <option value={12}>12%</option>
+//                               </select>
+//                             </td>
+//                             <td className="p-2 border text-right text-sm font-bold bg-slate-50 text-slate-800">
+//                               {formatRp(calcRowSub(r))}
+//                             </td>
+//                             <td className="p-1 border text-center bg-red-50">
+//                               {rows.length > 1 && (
+//                                 <button
+//                                   type="button"
+//                                   onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
+//                                   className="text-red-500 hover:text-red-700"
+//                                 >
+//                                   <Trash2 className="w-4 h-4 mx-auto" />
+//                                 </button>
+//                               )}
+//                             </td>
+//                           </tr>
+//                         ))}
+//                       </tbody>
+//                     </table>
+//                   </div>
+
+//                   <div className="mt-4 text-right text-lg font-bold text-indigo-700 p-4 bg-indigo-50 rounded-lg border border-indigo-100">
+//                     GRAND TOTAL: {formatRp(grandTotal)}
+//                   </div>
+//                 </div>
+//               </div>
+
+//               <div className="p-5 border-t border-slate-200 bg-slate-50 flex justify-end gap-3">
+//                 <button
+//                   type="button"
+//                   onClick={() => setShowSoModal(false)}
+//                   className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-200 rounded-lg"
+//                 >
+//                   Batal
+//                 </button>
+//                 <button
+//                   type="button"
+//                   disabled={submitting}
+//                   onClick={(e) => handleSaveSale(e, "quotation")}
+//                   className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 px-5 py-2.5 rounded-lg font-bold shadow-sm"
+//                 >
+//                   Simpan Draf Penawaran
+//                 </button>
+//                 <button
+//                   type="button"
+//                   disabled={submitting}
+//                   onClick={(e) => handleSaveSale(e, "so")}
+//                   className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg font-bold shadow-sm flex items-center gap-2"
+//                 >
+//                   <Check className="w-4 h-4" /> Simpan Pesanan (SO)
+//                 </button>
+//               </div>
+//             </form>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// }
+
 // src/pages/SalesOrderPage.tsx
 import { useEffect, useState, useCallback, type FormEvent } from "react";
 import {
@@ -323,6 +984,7 @@ import {
   FileText,
   CornerDownLeft,
 } from "lucide-react";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 type Contact = { id: number; name: string; type?: string; address?: string };
 type Product = { sku: string; name: string; sell_price: number; stock: number };
@@ -357,12 +1019,9 @@ type RowForm = {
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
 const formatRp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
-const formatDate = (s: string) => {
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString("id-ID");
-};
 
 export default function SalesOrderPage() {
+  const { locale, t } = useLanguage();
   const [sales, setSales] = useState<Sale[]>([]);
   const [nextDocNumber, setNextDocNumber] = useState("");
   const [customers, setCustomers] = useState<Contact[]>([]);
@@ -372,7 +1031,6 @@ export default function SalesOrderPage() {
   const [detailSale, setDetailSale] = useState<Sale | null>(null);
   const [showSoModal, setShowSoModal] = useState(false);
 
-  // Form SO
   const today = new Date().toISOString().split("T")[0];
   const [contactId, setContactId] = useState("");
   const [date, setDate] = useState(today);
@@ -381,6 +1039,13 @@ export default function SalesOrderPage() {
     { product_sku: "", quantity: 1, price: 0, tax_rate: 12 },
   ]);
   const [submitting, setSubmitting] = useState(false);
+
+  const formatDate = (s: string) => {
+    const d = new Date(s);
+    return Number.isNaN(d.getTime())
+      ? s
+      : d.toLocaleDateString(locale === "id" ? "id-ID" : "en-GB");
+  };
 
   const authHeaders = (): HeadersInit => {
     const token = localStorage.getItem("token");
@@ -431,7 +1096,7 @@ export default function SalesOrderPage() {
   const handleSaveSale = async (e: FormEvent, action: "so" | "quotation") => {
     e.preventDefault();
     if (!contactId || rows.some((r) => !r.product_sku)) {
-      alert("Lengkapi pelanggan dan produk terlebih dahulu.");
+      alert(t("salesOrder.errFillForm"));
       return;
     }
 
@@ -449,14 +1114,14 @@ export default function SalesOrderPage() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Gagal menyimpan SO");
+      if (!res.ok) throw new Error(json.error || t("salesOrder.errSave"));
       alert(json.message);
       setShowSoModal(false);
       setContactId("");
       setRows([{ product_sku: "", quantity: 1, price: 0, tax_rate: 12 }]);
       await fetchAll();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Terjadi kesalahan");
+      alert(err instanceof Error ? err.message : t("salesOrder.errGeneral"));
     } finally {
       setSubmitting(false);
     }
@@ -474,14 +1139,13 @@ export default function SalesOrderPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      alert(json.error || "Gagal memproses aksi");
+      alert(json.error || t("salesOrder.errAction"));
       return;
     }
     alert(json.message);
     await fetchAll();
   };
 
-  // Ekspor CSV e-Faktur DJP di client
   const handleExportEfaktur = () => {
     const taxable = sales.filter((s) => s.status !== "Pesanan" && s.total_tax > 0);
     const lines: string[] = [
@@ -519,11 +1183,9 @@ export default function SalesOrderPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
-            <ShoppingBag className="text-indigo-600 w-7 h-7" /> Pesanan Penjualan (SO)
+            <ShoppingBag className="text-indigo-600 w-7 h-7" /> {t("salesOrder.title")}
           </h1>
-          <p className="text-slate-500 mt-1">
-            Buat dokumen pesanan barang dari Pelanggan (Customer)
-          </p>
+          <p className="text-slate-500 mt-1">{t("salesOrder.subtitle")}</p>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
@@ -532,14 +1194,14 @@ export default function SalesOrderPage() {
             onClick={handleExportEfaktur}
             className="w-full sm:w-auto bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-2.5 rounded-lg font-bold text-sm transition-colors shadow-sm flex items-center justify-center gap-2"
           >
-            <Download className="w-4 h-4" /> Ekspor e-Faktur DJP
+            <Download className="w-4 h-4" /> {t("salesOrder.exportEfaktur")}
           </button>
           <button
             type="button"
             onClick={() => setShowSoModal(true)}
             className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg font-bold text-sm shadow-sm transition-colors flex items-center justify-center gap-2"
           >
-            <Plus className="w-4 h-4" /> Buat SO Baru
+            <Plus className="w-4 h-4" /> {t("salesOrder.createNew")}
           </button>
         </div>
       </div>
@@ -550,20 +1212,20 @@ export default function SalesOrderPage() {
           <table className="w-full text-left border-collapse min-w-[900px]">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                <th className="p-4 text-sm font-semibold text-slate-600">Tanggal</th>
-                <th className="p-4 text-sm font-semibold text-slate-600">No. Referensi</th>
-                <th className="p-4 text-sm font-semibold text-slate-600">Pelanggan</th>
-                <th className="p-4 text-sm font-semibold text-slate-600">Jatuh Tempo</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-right">Total Penjualan</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-center">Status</th>
-                <th className="p-4 text-sm font-semibold text-slate-600 text-center">Aksi</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">{t("salesOrder.colDate")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">{t("salesOrder.colRefNo")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">{t("salesOrder.colCustomer")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600">{t("salesOrder.colDueDate")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-right">{t("salesOrder.colTotal")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-center">{t("salesOrder.colStatus")}</th>
+                <th className="p-4 text-sm font-semibold text-slate-600 text-center">{t("salesOrder.colAction")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={7} className="p-10 text-center text-slate-500 animate-pulse">
-                    Memuat data pesanan penjualan...
+                    {t("salesOrder.loading")}
                   </td>
                 </tr>
               ) : sales.length > 0 ? (
@@ -583,23 +1245,23 @@ export default function SalesOrderPage() {
                     <td className="p-4 text-center">
                       {so.status === "Penawaran" ? (
                         <span className="px-3 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-xs font-bold inline-flex items-center gap-1">
-                          <FileText className="w-3 h-3" /> Penawaran
+                          <FileText className="w-3 h-3" /> {t("salesOrder.statusQuotation")}
                         </span>
                       ) : so.status === "Menunggu Persetujuan" ? (
                         <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> Menunggu
+                          <Clock className="w-3 h-3" /> {t("salesOrder.statusPending")}
                         </span>
                       ) : so.status === "Pesanan" ? (
                         <span className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold inline-flex items-center gap-1">
-                          <Check className="w-3 h-3" /> Disetujui
+                          <Check className="w-3 h-3" /> {t("salesOrder.statusApproved")}
                         </span>
                       ) : so.status === "Ditolak" ? (
                         <span className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold line-through">
-                          Ditolak
+                          {t("salesOrder.statusRejected")}
                         </span>
                       ) : so.status === "Diretur" ? (
                         <span className="px-3 py-1 bg-rose-100 text-rose-800 rounded-full text-xs font-bold inline-flex items-center gap-1">
-                          <CornerDownLeft className="w-3 h-3" /> Diretur
+                          <CornerDownLeft className="w-3 h-3" /> {t("salesOrder.statusReturned")}
                         </span>
                       ) : (
                         <span className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
@@ -612,7 +1274,7 @@ export default function SalesOrderPage() {
                         <button
                           type="button"
                           onClick={() => setDetailSale(so)}
-                          title="Lihat Detail Barang"
+                          title={t("salesOrder.viewDetail")}
                           className="text-indigo-600 hover:bg-indigo-50 p-2 rounded-lg border border-transparent hover:border-indigo-200"
                         >
                           <Eye className="w-4 h-4" />
@@ -622,13 +1284,9 @@ export default function SalesOrderPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleAction(
-                                so.id,
-                                "convert",
-                                "Konversi draf Penawaran ini menjadi Pesanan Penjualan (SO)?"
-                              )
+                              handleAction(so.id, "convert", t("salesOrder.confirmConvert"))
                             }
-                            title="Konversi ke SO"
+                            title={t("salesOrder.convertToSo")}
                             className="text-indigo-600 hover:bg-indigo-50 p-2 rounded-lg border border-transparent hover:border-indigo-200"
                           >
                             <ArrowRightCircle className="w-4 h-4" />
@@ -640,9 +1298,9 @@ export default function SalesOrderPage() {
                             <button
                               type="button"
                               onClick={() =>
-                                handleAction(so.id, "approve", "Setujui Pesanan Penjualan (SO) ini?")
+                                handleAction(so.id, "approve", t("salesOrder.confirmApprove"))
                               }
-                              title="Setujui SO"
+                              title={t("salesOrder.approveSo")}
                               className="text-emerald-600 hover:bg-emerald-50 p-2 rounded-lg"
                             >
                               <CheckCircle className="w-4 h-4" />
@@ -650,9 +1308,9 @@ export default function SalesOrderPage() {
                             <button
                               type="button"
                               onClick={() =>
-                                handleAction(so.id, "reject", "Tolak Pesanan Penjualan (SO) ini?")
+                                handleAction(so.id, "reject", t("salesOrder.confirmReject"))
                               }
-                              title="Tolak SO"
+                              title={t("salesOrder.rejectSo")}
                               className="text-red-500 hover:bg-red-50 p-2 rounded-lg"
                             >
                               <XCircle className="w-4 h-4" />
@@ -666,7 +1324,7 @@ export default function SalesOrderPage() {
               ) : (
                 <tr>
                   <td colSpan={7} className="p-10 text-center text-slate-500">
-                    Belum ada dokumen pesanan penjualan.
+                    {t("salesOrder.empty")}
                   </td>
                 </tr>
               )}
@@ -687,7 +1345,7 @@ export default function SalesOrderPage() {
           >
             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
               <h3 className="text-xl font-bold text-slate-800">
-                Rincian Dokumen: {detailSale.reference_no || `#${detailSale.id}`}
+                {t("salesOrder.detailTitle")} {detailSale.reference_no || `#${detailSale.id}`}
               </h3>
               <button
                 type="button"
@@ -700,11 +1358,11 @@ export default function SalesOrderPage() {
             <div className="p-6 overflow-y-auto">
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <div>
-                  <p className="text-xs text-slate-500 font-semibold mb-1">Pelanggan / Customer</p>
+                  <p className="text-xs text-slate-500 font-semibold mb-1">{t("salesOrder.customerLabel")}</p>
                   <p className="font-bold text-slate-800 text-lg">{detailSale.contact?.name || "-"}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-slate-500 font-semibold mb-1">Tanggal Pesanan</p>
+                  <p className="text-xs text-slate-500 font-semibold mb-1">{t("salesOrder.orderDateLabel")}</p>
                   <p className="font-bold text-slate-800 text-lg">{formatDate(detailSale.date)}</p>
                 </div>
               </div>
@@ -712,10 +1370,10 @@ export default function SalesOrderPage() {
                 <table className="w-full text-left border-collapse">
                   <thead className="bg-slate-100 text-slate-700">
                     <tr>
-                      <th className="p-3 border-b text-sm font-semibold">Produk</th>
-                      <th className="p-3 border-b text-sm font-semibold text-center">Qty</th>
-                      <th className="p-3 border-b text-sm font-semibold text-right">Harga Jual</th>
-                      <th className="p-3 border-b text-sm font-semibold text-right">Subtotal</th>
+                      <th className="p-3 border-b text-sm font-semibold">{t("salesOrder.colProduct")}</th>
+                      <th className="p-3 border-b text-sm font-semibold text-center">{t("salesOrder.colQty")}</th>
+                      <th className="p-3 border-b text-sm font-semibold text-right">{t("salesOrder.colSellPrice")}</th>
+                      <th className="p-3 border-b text-sm font-semibold text-right">{t("salesOrder.colSubtotal")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -737,7 +1395,7 @@ export default function SalesOrderPage() {
                   <tfoot>
                     <tr className="bg-slate-50">
                       <th colSpan={3} className="p-3 text-right font-bold text-slate-600 uppercase">
-                        Grand Total Penjualan
+                        {t("salesOrder.grandTotalSales")}
                       </th>
                       <th className="p-3 text-right font-black text-indigo-700 text-lg">
                         {formatRp(detailSale.total)}
@@ -762,7 +1420,7 @@ export default function SalesOrderPage() {
             className="bg-white rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[95vh] border-t-4 border-indigo-600"
           >
             <div className="flex justify-between items-center p-5 border-b border-slate-200 bg-slate-50">
-              <h3 className="text-xl font-bold text-slate-800">Buat Pesanan Penjualan Baru</h3>
+              <h3 className="text-xl font-bold text-slate-800">{t("salesOrder.modalCreateTitle")}</h3>
               <button
                 type="button"
                 onClick={() => setShowSoModal(false)}
@@ -777,7 +1435,7 @@ export default function SalesOrderPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
                   <div className="lg:col-span-2">
                     <label className="block text-sm font-semibold text-slate-700 mb-1">
-                      Pilih Pelanggan
+                      {t("salesOrder.selectCustomer")}
                     </label>
                     <select
                       required
@@ -785,7 +1443,7 @@ export default function SalesOrderPage() {
                       onChange={(e) => setContactId(e.target.value)}
                       className="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white text-slate-800"
                     >
-                      <option value="">-- Pilih Customer --</option>
+                      <option value="">{t("salesOrder.selectCustomerPlaceholder")}</option>
                       {customers.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -794,7 +1452,7 @@ export default function SalesOrderPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Tanggal SO</label>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">{t("salesOrder.soDate")}</label>
                     <input
                       type="date"
                       required
@@ -804,7 +1462,7 @@ export default function SalesOrderPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Jatuh Tempo</label>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">{t("salesOrder.colDueDate")}</label>
                     <input
                       type="date"
                       required
@@ -814,7 +1472,7 @@ export default function SalesOrderPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">No. Referensi</label>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">{t("salesOrder.colRefNo")}</label>
                     <input
                       type="text"
                       value={nextDocNumber}
@@ -826,7 +1484,7 @@ export default function SalesOrderPage() {
 
                 <div>
                   <div className="flex justify-between items-center mb-3">
-                    <h4 className="font-bold text-slate-800">Detail Pesanan Barang</h4>
+                    <h4 className="font-bold text-slate-800">{t("salesOrder.itemsTitle")}</h4>
                     <button
                       type="button"
                       onClick={() =>
@@ -837,7 +1495,7 @@ export default function SalesOrderPage() {
                       }
                       className="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Tambah Baris
+                      <Plus className="w-3.5 h-3.5" /> {t("salesOrder.addRow")}
                     </button>
                   </div>
 
@@ -845,11 +1503,11 @@ export default function SalesOrderPage() {
                     <table className="w-full text-left border-collapse border border-slate-300 min-w-[700px]">
                       <thead className="bg-slate-100 text-slate-700">
                         <tr>
-                          <th className="p-2 border text-sm font-semibold">Produk</th>
-                          <th className="p-2 border text-sm font-semibold w-24">Qty</th>
-                          <th className="p-2 border text-sm font-semibold w-36">Harga Jual</th>
-                          <th className="p-2 border text-sm font-semibold w-24 text-center">PPN</th>
-                          <th className="p-2 border text-sm font-semibold w-36 text-right">Subtotal</th>
+                          <th className="p-2 border text-sm font-semibold">{t("salesOrder.colProduct")}</th>
+                          <th className="p-2 border text-sm font-semibold w-24">{t("salesOrder.colQty")}</th>
+                          <th className="p-2 border text-sm font-semibold w-36">{t("salesOrder.colSellPrice")}</th>
+                          <th className="p-2 border text-sm font-semibold w-24 text-center">{t("salesOrder.colTax")}</th>
+                          <th className="p-2 border text-sm font-semibold w-36 text-right">{t("salesOrder.colSubtotal")}</th>
                           <th className="p-2 border w-12"></th>
                         </tr>
                       </thead>
@@ -869,10 +1527,10 @@ export default function SalesOrderPage() {
                                 }}
                                 className="w-full p-1.5 text-sm bg-white text-slate-800 outline-none"
                               >
-                                <option value="">Pilih Produk...</option>
+                                <option value="">{t("salesOrder.selectProduct")}</option>
                                 {products.map((p) => (
                                   <option key={p.sku} value={p.sku}>
-                                    [{p.sku}] {p.name} (Stok: {p.stock})
+                                    [{p.sku}] {p.name} ({t("salesOrder.stockLabel")} {p.stock})
                                   </option>
                                 ))}
                               </select>
@@ -929,7 +1587,7 @@ export default function SalesOrderPage() {
                   </div>
 
                   <div className="mt-4 text-right text-lg font-bold text-indigo-700 p-4 bg-indigo-50 rounded-lg border border-indigo-100">
-                    GRAND TOTAL: {formatRp(grandTotal)}
+                    {t("salesOrder.grandTotal")} {formatRp(grandTotal)}
                   </div>
                 </div>
               </div>
@@ -940,7 +1598,7 @@ export default function SalesOrderPage() {
                   onClick={() => setShowSoModal(false)}
                   className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-200 rounded-lg"
                 >
-                  Batal
+                  {t("salesOrder.cancel")}
                 </button>
                 <button
                   type="button"
@@ -948,7 +1606,7 @@ export default function SalesOrderPage() {
                   onClick={(e) => handleSaveSale(e, "quotation")}
                   className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 px-5 py-2.5 rounded-lg font-bold shadow-sm"
                 >
-                  Simpan Draf Penawaran
+                  {t("salesOrder.saveDraft")}
                 </button>
                 <button
                   type="button"
@@ -956,7 +1614,7 @@ export default function SalesOrderPage() {
                   onClick={(e) => handleSaveSale(e, "so")}
                   className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg font-bold shadow-sm flex items-center gap-2"
                 >
-                  <Check className="w-4 h-4" /> Simpan Pesanan (SO)
+                  <Check className="w-4 h-4" /> {t("salesOrder.saveSo")}
                 </button>
               </div>
             </form>
