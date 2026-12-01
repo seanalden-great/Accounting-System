@@ -1,0 +1,255 @@
+// src/contexts/LanguageContext.tsx
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  type ReactNode,
+} from "react";
+
+export type Locale = "id" | "en";
+
+const translations: Record<Locale, Record<string, string>> = {
+  id: {
+    // --- HEADER & QUICK PAY ---
+    "header.notifTitle": "Pusat Notifikasi Keuangan",
+    "header.overdue": "Lewat Tempo (Menunggak)",
+    "header.today": "Jatuh Tempo Hari Ini",
+    "header.upcoming": "Mendekati H-7",
+    "header.poDebt": "Tagihan Pembelian (Hutang)",
+    "header.soReceivable": "Tagihan Penjualan (Piutang)",
+    "header.dueLabel": "Tempo:",
+    "header.dueDateLabel": "Jatuh Tempo:",
+    "header.noAlerts": "Selamat! Tidak ada tagihan mendesak.",
+    "header.myProfile": "Profil Saya",
+    "header.qpReceiveTitle": "Terima Pembayaran Piutang",
+    "header.qpPayTitle": "Bayar Hutang Pemasok",
+    "header.qpTotalBill": "Total Tagihan",
+    "header.qpSelectAccount": "Pilih Rekening Transaksi",
+    "header.qpSelectAccountPlaceholder": "-- Pilih Kas atau Bank --",
+    "header.qpPaymentDate": "Tanggal Pelunasan",
+    "header.qpInfo":
+      "Transaksi ini akan memotong saldo tagihan dan langsung dicatat ke Jurnal Buku Besar Bank terpilih.",
+    "header.qpConfirm": "Dana akan langsung dicatat ke Jurnal Bank. Lanjutkan?",
+    "header.cancel": "Batal",
+    "header.processing": "Memproses...",
+    "header.payNow": "Lunasi",
+
+    // --- DASHBOARD ---
+    "dash.loading": "Memuat Dashboard Keuangan...",
+    "dash.title": "Dashboard Keuangan",
+    "dash.subtitle": "Ringkasan bisnis PT Mekatata Perkasa Makmur (Bulan {month})",
+    "dash.getIcs": "Dapatkan Tautan Kalender (ICS)",
+    "dash.alertOverdueTitle":
+      "Peringatan Kritis! Terdapat {count} Tagihan Lewat Jatuh Tempo",
+    "dash.alertOverdueDesc": "Tagihan ini sudah menunggak di luar jadwal.",
+    "dash.icsLink": "Tautan ICS Google Calendar",
+    "dash.alertTodayTitle": "Hari Ini! Terdapat {count} Tagihan Jatuh Tempo",
+    "dash.alertTodayPrefix": "Sesuai sinkronisasi",
+    "dash.icsCalendar": "Kalender ICS",
+    "dash.alertTodaySuffix": ", mohon segera lunasi hari ini.",
+    "dash.alertUpcomingTitle":
+      "Perhatian! Terdapat {count} Tagihan Terjadwal (H-7)",
+    "dash.alertUpcomingPrefix": "Tersedia di",
+    "dash.icsSubscribe": "Tautan Berlangganan ICS",
+    "dash.salesTarget": "Target Penjualan (Bulan Ini)",
+    "dash.netProfitMargin": "Net Profit Margin",
+    "dash.healthyRatio": "Batas rasio sehat standar industri > 10%",
+    "dash.quickActions": "Jalan Pintas Operasional",
+    "dash.createSO": "Buat Penjualan (SO)",
+    "dash.createPO": "Buat Pembelian (PO)",
+    "dash.recordExpense": "Catat Biaya (KBD)",
+    "dash.stockMutation": "Stok & Mutasi Gudang",
+    "dash.totalRevenue": "Total Pendapatan",
+    "dash.salesThisMonth": "Penjualan bulan ini",
+    "dash.totalExpense": "Total Pengeluaran",
+    "dash.purchaseAndOp": "Pembelian & Biaya operasional",
+    "dash.estNetProfit": "Laba Bersih Estimasi",
+    "dash.currentPeriod": "Periode berjalan",
+    "dash.cashBankBalance": "Saldo Kas & Bank",
+    "dash.activeLiquid": "Total aset likuid aktif",
+    "dash.cashFlow6M": "Arus Kas (6 Bulan Terakhir)",
+    "dash.cashIn": "Uang Masuk (Kas)",
+    "dash.cashOut": "Uang Keluar (Kas)",
+    "dash.receivables": "Piutang Pelanggan",
+    "dash.noReceivables": "Bagus! Tidak ada piutang.",
+    "dash.payables": "Hutang Pemasok",
+    "dash.noPayables": "Bagus! Tidak ada hutang.",
+    "dash.lowStockAlert": "Peringatan Stok Menipis",
+    "dash.remaining": "Tersisa",
+    "dash.stockSafe": "Aman. Stok gudang mencukupi.",
+    "dash.topProducts": "Produk Terlaris (Bulan Ini)",
+    "dash.sold": "Terjual",
+    "dash.noSalesData": "Belum ada data penjualan di bulan ini.",
+    "dash.topCustomers": "Klien Terbaik (Bulan Ini)",
+    "dash.generalCustomer": "Pelanggan Umum",
+    "dash.totalSpent": "Total Belanja",
+    "dash.noCustomerTx": "Belum ada transaksi pelanggan.",
+    "dash.journalHistory": "Riwayat Jurnal",
+    "dash.viewAll": "Lihat Semua",
+    "dash.noJournal": "Belum ada aktivitas jurnal tercatat.",
+    "dash.expenseStructure": "Struktur Pengeluaran (Bulan Ini)",
+    "dash.poGoods": "Pembelian Brg (PO)",
+    "dash.opExpense": "Biaya Operasional (KBD)",
+    "dash.noExpenseMonth": "Belum ada pengeluaran bulan ini",
+    "dash.expenseDesc": "Perbandingan belanja stok barang vs biaya operasional",
+    "dash.bankLiquidity": "Distribusi Likuiditas Bank",
+    "dash.noBalance": "Belum ada saldo",
+    "dash.noData": "Belum ada data",
+    "dash.bankDesc":
+      "Persentase sebaran likuiditas perusahaan di berbagai rekening",
+    "dash.modalOverdue": "Rincian Tagihan Menunggak (Overdue)",
+    "dash.modalToday": "Rincian Jatuh Tempo Hari Ini",
+    "dash.modalUpcoming": "Rincian Mendekati Jatuh Tempo (H-7)",
+    "dash.poLabel": "Hutang Pemasok (PO)",
+    "dash.soLabel": "Piutang Pelanggan (SO)",
+    "dash.payArrow": "Bayar",
+    "dash.collectArrow": "Tagih",
+  },
+  en: {
+    // --- HEADER & QUICK PAY ---
+    "header.notifTitle": "Financial Notification Center",
+    "header.overdue": "Overdue Bills",
+    "header.today": "Due Today",
+    "header.upcoming": "Upcoming (Within 7 Days)",
+    "header.poDebt": "Purchase Bill (Payable)",
+    "header.soReceivable": "Sales Invoice (Receivable)",
+    "header.dueLabel": "Due:",
+    "header.dueDateLabel": "Due Date:",
+    "header.noAlerts": "Great! No urgent bills at the moment.",
+    "header.myProfile": "My Profile",
+    "header.qpReceiveTitle": "Receive Receivable Payment",
+    "header.qpPayTitle": "Pay Supplier Debt",
+    "header.qpTotalBill": "Total Amount",
+    "header.qpSelectAccount": "Select Transaction Account",
+    "header.qpSelectAccountPlaceholder": "-- Select Cash or Bank --",
+    "header.qpPaymentDate": "Payment Date",
+    "header.qpInfo":
+      "This transaction will settle the bill balance and automatically post to the selected Bank Ledger.",
+    "header.qpConfirm":
+      "Funds will be posted directly to the Bank Journal. Continue?",
+    "header.cancel": "Cancel",
+    "header.processing": "Processing...",
+    "header.payNow": "Settle",
+
+    // --- DASHBOARD ---
+    "dash.loading": "Loading Financial Dashboard...",
+    "dash.title": "Financial Dashboard",
+    "dash.subtitle": "Business summary of PT Mekatata Perkasa Makmur ({month})",
+    "dash.getIcs": "Get Calendar Feed (ICS)",
+    "dash.alertOverdueTitle":
+      "Critical Warning! {count} Overdue Bill(s) Found",
+    "dash.alertOverdueDesc": "These bills are past their scheduled due date.",
+    "dash.icsLink": "Google Calendar ICS Link",
+    "dash.alertTodayTitle": "Due Today! {count} Bill(s) Need Attention",
+    "dash.alertTodayPrefix": "Synced with",
+    "dash.icsCalendar": "ICS Calendar",
+    "dash.alertTodaySuffix": ", please settle them today.",
+    "dash.alertUpcomingTitle":
+      "Heads Up! {count} Scheduled Bill(s) Due Within 7 Days",
+    "dash.alertUpcomingPrefix": "Available on",
+    "dash.icsSubscribe": "ICS Subscription Link",
+    "dash.salesTarget": "Sales Target (This Month)",
+    "dash.netProfitMargin": "Net Profit Margin",
+    "dash.healthyRatio": "Healthy industry benchmark > 10%",
+    "dash.quickActions": "Operational Quick Actions",
+    "dash.createSO": "Create Sales (SO)",
+    "dash.createPO": "Create Purchase (PO)",
+    "dash.recordExpense": "Record Expense (KBD)",
+    "dash.stockMutation": "Stock & Warehouse",
+    "dash.totalRevenue": "Total Revenue",
+    "dash.salesThisMonth": "Sales this month",
+    "dash.totalExpense": "Total Expenses",
+    "dash.purchaseAndOp": "Purchases & operational costs",
+    "dash.estNetProfit": "Estimated Net Profit",
+    "dash.currentPeriod": "Current period",
+    "dash.cashBankBalance": "Cash & Bank Balance",
+    "dash.activeLiquid": "Total active liquid assets",
+    "dash.cashFlow6M": "Cash Flow (Last 6 Months)",
+    "dash.cashIn": "Cash Inflow",
+    "dash.cashOut": "Cash Outflow",
+    "dash.receivables": "Customer Receivables",
+    "dash.noReceivables": "Great! No outstanding receivables.",
+    "dash.payables": "Supplier Payables",
+    "dash.noPayables": "Great! No outstanding payables.",
+    "dash.lowStockAlert": "Low Stock Alert",
+    "dash.remaining": "Left",
+    "dash.stockSafe": "Safe. Warehouse stock is sufficient.",
+    "dash.topProducts": "Top Products (This Month)",
+    "dash.sold": "Sold",
+    "dash.noSalesData": "No sales data for this month yet.",
+    "dash.topCustomers": "Top Clients (This Month)",
+    "dash.generalCustomer": "General Customer",
+    "dash.totalSpent": "Total Spent",
+    "dash.noCustomerTx": "No customer transactions yet.",
+    "dash.journalHistory": "Journal History",
+    "dash.viewAll": "View All",
+    "dash.noJournal": "No journal entries recorded yet.",
+    "dash.expenseStructure": "Expense Structure (This Month)",
+    "dash.poGoods": "Inventory Purchases (PO)",
+    "dash.opExpense": "Operational Expenses (KBD)",
+    "dash.noExpenseMonth": "No expenses this month",
+    "dash.expenseDesc": "Comparison of inventory purchases vs operational costs",
+    "dash.bankLiquidity": "Bank Liquidity Distribution",
+    "dash.noBalance": "No balance yet",
+    "dash.noData": "No data yet",
+    "dash.bankDesc": "Liquidity distribution across company bank accounts",
+    "dash.modalOverdue": "Overdue Bills Details",
+    "dash.modalToday": "Bills Due Today",
+    "dash.modalUpcoming": "Upcoming Bills (Next 7 Days)",
+    "dash.poLabel": "Supplier Payable (PO)",
+    "dash.soLabel": "Customer Receivable (SO)",
+    "dash.payArrow": "Pay",
+    "dash.collectArrow": "Collect",
+  },
+};
+
+type LanguageContextType = {
+  locale: Locale;
+  setLocale: (lang: Locale) => void;
+  t: (key: string, params?: Record<string, string | number>) => string;
+};
+
+const LanguageContext = createContext<LanguageContextType | undefined>(
+  undefined
+);
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    if (typeof window === "undefined") return "id";
+    return (localStorage.getItem("app-locale") as Locale) || "id";
+  });
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  const setLocale = (lang: Locale) => {
+    setLocaleState(lang);
+    localStorage.setItem("app-locale", lang);
+  };
+
+  const t = (key: string, params?: Record<string, string | number>): string => {
+    let text = translations[locale][key] ?? translations.id[key] ?? key;
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        text = text.replace(`{${k}}`, String(v));
+      });
+    }
+    return text;
+  };
+
+  return (
+    <LanguageContext.Provider value={{ locale, setLocale, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useLanguage() {
+  const ctx = useContext(LanguageContext);
+  if (!ctx) {
+    throw new Error("useLanguage harus dipakai di dalam <LanguageProvider>");
+  }
+  return ctx;
+}

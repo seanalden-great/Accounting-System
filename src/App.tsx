@@ -265,9 +265,12 @@ import RolePermissionsPage from "./pages/RolePermissionPage";
 import UsersManagementPage from "./pages/UsersManagementPage";
 import ProfilePage from "./pages/ProfilePage";
 
+import { LanguageProvider } from "../contexts/LanguageContext";
+
 export default function App() {
   return (
     <BrowserRouter>
+    <LanguageProvider>
       <AuthProvider>
         <Routes>
           {/* Rute Publik */}
@@ -351,6 +354,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }
