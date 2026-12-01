@@ -148,6 +148,46 @@ const translations: Record<Locale, Record<string, string>> = {
       "Sesi kerja Anda saat ini akan diakhiri dan Anda akan keluar dari sistem.",
     "sidebar.cancel": "Batal",
     "sidebar.confirmLogout": "Ya, Logout!",
+
+    // --- APPROVALS ---
+    "approvals.title": "Approval Center",
+    "approvals.subtitle":
+      "Verify and authorize all company transactional documents in one place.",
+    "approvals.rejectSelected": "Reject Selected",
+    "approvals.approveSelected": "Approve Selected (Approve All)",
+    "approvals.pendingQueue": "Pending Documents",
+    "approvals.selectedCount": "{count} selected",
+    "approvals.colDate": "Date",
+    "approvals.colDocType": "Document Type",
+    "approvals.colRefNo": "Reference No.",
+    "approvals.colParty": "Related Party",
+    "approvals.colAmount": "Transaction Amount",
+    "approvals.colQuickAction": "Quick Actions",
+    "approvals.loading": "Loading pending documents...",
+    "approvals.docTypeSO": "Sales Order (SO)",
+    "approvals.docTypePO": "Purchase Order (PO)",
+    "approvals.approve": "Approve",
+    "approvals.reject": "Reject",
+    "approvals.emptyTitle": "All caught up!",
+    "approvals.emptyDesc":
+      "There are no documents requiring your approval at the moment.",
+    "approvals.errLoad": "Failed to load approval queue.",
+    "approvals.errGeneral": "An error occurred.",
+    "approvals.errProcess": "Failed to process document.",
+    "approvals.errNetwork": "Unable to connect to the server.",
+    "approvals.successProcess": "Document processed successfully.",
+    "approvals.confirmApproveSingle":
+      "Are you sure you want to approve document {ref}?",
+    "approvals.confirmRejectSingle":
+      "Are you sure you want to reject document {ref}?",
+    "approvals.selectAtLeastOne":
+      "Please select at least one document first!",
+    "approvals.confirmApproveBulk":
+      "You are about to approve {count} documents at once. Continue?",
+    "approvals.confirmRejectBulk":
+      "You are about to reject {count} documents at once. Continue?",
+    "approvals.bulkResult":
+      "{success} document(s) processed successfully, {fail} failed.",
   },
   en: {
     // --- HEADER & QUICK PAY ---
@@ -287,6 +327,46 @@ const translations: Record<Locale, Record<string, string>> = {
       "Your current work session will end and you will be logged out of the system.",
     "sidebar.cancel": "Cancel",
     "sidebar.confirmLogout": "Yes, Logout!",
+
+    // --- APPROVALS ---
+    "approvals.title": "Approval Center",
+    "approvals.subtitle":
+      "Verify and authorize all company transactional documents in one place.",
+    "approvals.rejectSelected": "Reject Selected",
+    "approvals.approveSelected": "Approve Selected (Approve All)",
+    "approvals.pendingQueue": "Pending Documents",
+    "approvals.selectedCount": "{count} selected",
+    "approvals.colDate": "Date",
+    "approvals.colDocType": "Document Type",
+    "approvals.colRefNo": "Reference No.",
+    "approvals.colParty": "Related Party",
+    "approvals.colAmount": "Transaction Amount",
+    "approvals.colQuickAction": "Quick Actions",
+    "approvals.loading": "Loading pending documents...",
+    "approvals.docTypeSO": "Sales Order (SO)",
+    "approvals.docTypePO": "Purchase Order (PO)",
+    "approvals.approve": "Approve",
+    "approvals.reject": "Reject",
+    "approvals.emptyTitle": "All caught up!",
+    "approvals.emptyDesc":
+      "There are no documents requiring your approval at the moment.",
+    "approvals.errLoad": "Failed to load approval queue.",
+    "approvals.errGeneral": "An error occurred.",
+    "approvals.errProcess": "Failed to process document.",
+    "approvals.errNetwork": "Unable to connect to the server.",
+    "approvals.successProcess": "Document processed successfully.",
+    "approvals.confirmApproveSingle":
+      "Are you sure you want to approve document {ref}?",
+    "approvals.confirmRejectSingle":
+      "Are you sure you want to reject document {ref}?",
+    "approvals.selectAtLeastOne":
+      "Please select at least one document first!",
+    "approvals.confirmApproveBulk":
+      "You are about to approve {count} documents at once. Continue?",
+    "approvals.confirmRejectBulk":
+      "You are about to reject {count} documents at once. Continue?",
+    "approvals.bulkResult":
+      "{success} document(s) processed successfully, {fail} failed.",
   },
 };
 
